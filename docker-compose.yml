@@ -1,0 +1,39 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: campushub-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-campushub_root_2026}
+      MYSQL_DATABASE: ${DB_NAME:-CampusHub}
+    ports:
+      - "3307:3306"
+    volumes:
+      - campushub_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  web:
+    build: .
+    container_name: campushub-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    environment:
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:-campushub_enterprise_secret_2026_x89q}
+      FLASK_DEBUG: "false"
+      PORT: "5000"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-campushub_root_2026}
+      DB_NAME: ${DB_NAME:-CampusHub}
+
+volumes:
+  campushub_mysql_data:
