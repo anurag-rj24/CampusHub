@@ -88,7 +88,25 @@ python main.py
 
 ---
 
-## 6. Default Demo Credentials
+## 6. Docker Deployment (Recommended for Production)
+
+Build and launch both the Flask + Gunicorn web server and MySQL 8.0 database in isolated containers:
+
+```powershell
+docker compose up -d --build
+```
+
+The container entrypoint (`utils/docker_boot.py`) automatically waits for MySQL readiness, initializes all database tables and demo seed records on first startup, and serves the application at **http://127.0.0.1:5000**.
+
+To stop the containers:
+
+```powershell
+docker compose down
+```
+
+---
+
+## 7. Default Demo Credentials
 
 All seeded demo accounts use the password **`test123`**:
 
