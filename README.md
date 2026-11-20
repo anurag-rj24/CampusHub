@@ -122,10 +122,24 @@ classDiagram
 
 ## Technology Stack
 
-- **Backend**: Python 3.12+, Flask 3.0.3
+- **Backend**: Python 3.12+, Flask 3.0.3, Gunicorn 23.0.0
 - **Database**: MySQL 8.0 (InnoDB, parameterized SQL via `mysql-connector-python`)
 - **Security**: Salted `bcrypt` password hashing, role-locked session authentication, immutable audit & security event logging
 - **Frontend**: Server-rendered Jinja2 templates, Chart.js analytics, responsive Dark/Light theme CSS, and CSV export utilities
+- **Containerization & Deployment**: Docker (`Dockerfile`), Docker Compose (`docker-compose.yml`), and PaaS `Procfile`
+
+---
+
+## Deployment (Docker & Cloud-Ready)
+
+CampusHub is containerized and ready for single-command local or cloud deployment:
+
+- **Docker Compose (`campushub-web` + `campushub-mysql`)**:
+  ```powershell
+  docker compose up -d --build
+  ```
+  `utils/docker_boot.py` waits for MySQL health, initializes the database schema and seed records automatically on first startup, and launches Gunicorn on port `5000`.
+- **Cloud / PaaS Ready (`Procfile`)**: Supports `gunicorn app:app` and `DATABASE_URL` / `MYSQL_URL` environment configuration in `configs/database.py` for Render, Railway, Fly.io, or VPS deployments.
 
 ---
 
