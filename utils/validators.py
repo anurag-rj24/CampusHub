@@ -45,7 +45,7 @@ class Validators:
     def is_valid_blood_group(blood_group):
         """Validates standard blood group classifications."""
         if not blood_group:
-            return True  # Optional field
+            return True
         return blood_group.strip().upper() in Validators.BLOOD_GROUPS
 
     @staticmethod
@@ -59,7 +59,7 @@ class Validators:
     def is_valid_pincode(pincode):
         """Validates 6-digit postal code."""
         if not pincode:
-            return True  # Optional
+            return True
         clean = pincode.strip()
         return clean.isdigit() and len(clean) in (5, 6)
 

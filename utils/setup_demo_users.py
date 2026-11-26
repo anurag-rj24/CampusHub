@@ -6,10 +6,8 @@ def setup():
     cur = conn.cursor(dictionary=True)
     h = hash_password('test123')
 
-    # Update admin
     cur.execute("UPDATE users SET password_hash = %s WHERE email = %s", (h, 'admin@campushub.com'))
 
-    # Check super head
     cur.execute("SELECT * FROM users WHERE role = 'SUPER_HEAD'")
     sh = cur.fetchone()
     if not sh:

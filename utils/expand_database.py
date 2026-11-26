@@ -6,7 +6,6 @@ def expand_db():
     cur = conn.cursor(dictionary=True)
     h = hash_password('test123')
 
-    # 1. Create student_document table
     cur.execute("""
         CREATE TABLE IF NOT EXISTS student_document (
             doc_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -22,7 +21,6 @@ def expand_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     """)
 
-    # 2. Create student_fee table
     cur.execute("""
         CREATE TABLE IF NOT EXISTS student_fee (
             fee_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -45,7 +43,6 @@ def expand_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     """)
 
-    # 3. Create mooc_course table
     cur.execute("""
         CREATE TABLE IF NOT EXISTS mooc_course (
             mooc_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -65,7 +62,6 @@ def expand_db():
     """)
     cur.execute("ALTER TABLE mooc_course MODIFY grade VARCHAR(50);")
 
-    # 4. Create student_quiz table
     cur.execute("""
         CREATE TABLE IF NOT EXISTS student_quiz (
             quiz_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -80,7 +76,6 @@ def expand_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     """)
 
-    # 5. Create quiz_attempt table
     cur.execute("""
         CREATE TABLE IF NOT EXISTS quiz_attempt (
             attempt_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -96,7 +91,6 @@ def expand_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     """)
 
-    # 6. Create academic_calendar table
     cur.execute("""
         CREATE TABLE IF NOT EXISTS academic_calendar (
             event_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -109,7 +103,6 @@ def expand_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     """)
 
-    # 7. Create exam_schedule table
     cur.execute("""
         CREATE TABLE IF NOT EXISTS exam_schedule (
             exam_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -125,7 +118,6 @@ def expand_db():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     """)
 
-    # 8. Create class_timetable table
     cur.execute("""
         CREATE TABLE IF NOT EXISTS class_timetable (
             timetable_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -146,15 +138,12 @@ def expand_db():
 
     conn.commit()
 
-    # --- POPULATE SEED DATA ---
 
-    # Check student
     cur.execute("SELECT student_id, user_id FROM student ORDER BY student_id ASC LIMIT 1")
     stu = cur.fetchone()
     if stu:
         sid = stu['student_id']
 
-        # Seed Documents
         cur.execute("SELECT COUNT(*) AS c FROM student_document WHERE student_id = %s", (sid,))
         if cur.fetchone()['c'] == 0:
             docs = [
@@ -170,7 +159,6 @@ def expand_db():
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
             """, docs)
 
-        # Seed Fees
         cur.execute("SELECT COUNT(*) AS c FROM student_fee WHERE student_id = %s", (sid,))
         if cur.fetchone()['c'] == 0:
             fees = [
@@ -184,7 +172,6 @@ def expand_db():
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """, fees)
 
-        # Seed MOOC Courses
         cur.execute("SELECT COUNT(*) AS c FROM mooc_course WHERE student_id = %s", (sid,))
         if cur.fetchone()['c'] == 0:
             moocs = [
@@ -198,7 +185,6 @@ def expand_db():
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """, moocs)
 
-    # Seed Academic Calendar Events
     cur.execute("SELECT COUNT(*) AS c FROM academic_calendar")
     if cur.fetchone()['c'] == 0:
         events = [
@@ -216,12 +202,10 @@ def expand_db():
             VALUES (%s, %s, %s, %s, %s, %s)
         """, events)
 
-    # Ensure Subjects exist
     cur.execute("SELECT subject_id FROM subject LIMIT 4")
     subs = [s['subject_id'] for s in cur.fetchall()]
 
     if subs:
-        # Seed Exam Schedule
         cur.execute("SELECT COUNT(*) AS c FROM exam_schedule")
         if cur.fetchone()['c'] == 0:
             exams = [
@@ -236,7 +220,6 @@ def expand_db():
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """, exams)
 
-        # Seed Quizzes
         cur.execute("SELECT COUNT(*) AS c FROM student_quiz")
         if cur.fetchone()['c'] == 0:
             quizzes = [
@@ -249,7 +232,6 @@ def expand_db():
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
             """, quizzes)
 
-            # Add sample passed attempts for student
             if stu:
                 cur.execute("SELECT quiz_id FROM student_quiz LIMIT 2")
                 q_ids = [q['quiz_id'] for q in cur.fetchall()]
@@ -259,7 +241,6 @@ def expand_db():
                         VALUES (%s, %s, 18, 20, 90.0, 'PASSED'), (%s, %s, 27, 30, 90.0, 'PASSED')
                     """, (q_ids[0], stu['student_id'], q_ids[1] if len(q_ids) > 1 else q_ids[0], stu['student_id']))
 
-        # Seed Timetable
         cur.execute("SELECT faculty_id FROM faculty LIMIT 1")
         fac = cur.fetchone()
         fid = fac['faculty_id'] if fac else 1
