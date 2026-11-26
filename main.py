@@ -21,7 +21,6 @@ def main():
         print("\nInvalid email or password.")
         return
 
-    # Log successful login
     AuditService.log_action(user.user_id, 'LOGIN', 'users', user.user_id, f"User logged in as {user.role}")
 
     print("\nLogin successful!")
@@ -47,7 +46,6 @@ def main():
     else:
         print("Unknown user role.")
 
-    # Log logout on exit
     AuditService.log_action(user.user_id, 'LOGOUT', 'users', user.user_id, "User session ended")
 
 
