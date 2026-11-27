@@ -1,25 +1,4 @@
-from database.connection import create_connection
-from contextlib import contextmanager
-
-
-@contextmanager
-def db_cursor(dictionary=True, commit=False):
-    """Context manager to handle DB connections and boilerplate."""
-    connection = create_connection()
-    cursor = connection.cursor(dictionary=dictionary)
-    try:
-        yield cursor
-        if commit:
-            connection.commit()
-    except Exception as error:
-        if commit:
-            connection.rollback()
-        print(f"\nDatabase Error: {error}")
-    finally:
-        cursor.close()
-        connection.close()
-
-
+from database.connection import db_cursor
 class AcademicService:
     """Service to handle student academic enrollments, faculty subject allocations, and curriculum schedules."""
 
@@ -39,13 +18,11 @@ class AcademicService:
             return
 
         with db_cursor(commit=True) as cursor:
-            # Check student exists
             cursor.execute("SELECT student_id FROM student WHERE student_id = %s", (int(student_id),))
             if not cursor.fetchone():
                 print("\nStudent not found.")
                 return
 
-            # Check course exists
             cursor.execute("SELECT course_id FROM course WHERE course_id = %s", (int(course_id),))
             if not cursor.fetchone():
                 print("\nCourse not found.")
@@ -103,13 +80,11 @@ class AcademicService:
             return
 
         with db_cursor(commit=True) as cursor:
-            # Check faculty
             cursor.execute("SELECT faculty_id FROM faculty WHERE faculty_id = %s", (int(faculty_id),))
             if not cursor.fetchone():
                 print("\nFaculty not found.")
                 return
 
-            # Check subject
             cursor.execute("SELECT subject_id FROM subject WHERE subject_id = %s", (int(subject_id),))
             if not cursor.fetchone():
                 print("\nSubject not found.")

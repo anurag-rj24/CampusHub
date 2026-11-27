@@ -1,25 +1,4 @@
-from database.connection import create_connection
-from contextlib import contextmanager
-
-
-@contextmanager
-def db_cursor(dictionary=True, commit=False):
-    """Context manager to handle DB connections and boilerplate."""
-    connection = create_connection()
-    cursor = connection.cursor(dictionary=dictionary)
-    try:
-        yield cursor
-        if commit:
-            connection.commit()
-    except Exception as error:
-        if commit:
-            connection.rollback()
-        print(f"\nDatabase Error: {error}")
-    finally:
-        cursor.close()
-        connection.close()
-
-
+from database.connection import db_cursor
 class AttendanceService:
     """Service to handle class sessions, attendance marking, student reports, and eligibility calculation."""
 
@@ -38,7 +17,6 @@ class AttendanceService:
         print("================================")
 
         with db_cursor() as cursor:
-            # Find faculty ID
             cursor.execute("SELECT faculty_id FROM faculty WHERE user_id = %s", (faculty_user.user_id,))
             fac = cursor.fetchone()
             if not fac:
@@ -46,7 +24,6 @@ class AttendanceService:
                 return
             faculty_id = fac["faculty_id"]
 
-            # Fetch assigned subjects
             cursor.execute("""
                 SELECT s.subject_id, s.subject_code, s.subject_name
                 FROM faculty_subject fs
@@ -79,11 +56,9 @@ class AttendanceService:
             st_map = {"1": "LECTURE", "2": "LAB", "3": "TUTORIAL"}
             session_type = st_map.get(st_choice, "LECTURE")
 
-            # Create session
             session_id = self.create_session(faculty_id, subject_id, session_date, start_time, end_time, room_no, session_type)
             print(f"\nClass session created! (Session ID: {session_id})")
 
-            # Fetch students in this subject's department or enrolled
             cursor.execute("""
                 SELECT s.student_id, u.first_name, u.last_name, u.email
                 FROM student s
