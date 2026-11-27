@@ -1,25 +1,4 @@
-from database.connection import create_connection
-from contextlib import contextmanager
-
-
-@contextmanager
-def db_cursor(dictionary=True, commit=False):
-    """Context manager to handle DB connections and boilerplate."""
-    connection = create_connection()
-    cursor = connection.cursor(dictionary=dictionary)
-    try:
-        yield cursor
-        if commit:
-            connection.commit()
-    except Exception as error:
-        if commit:
-            connection.rollback()
-        print(f"\nDatabase Error: {error}")
-    finally:
-        cursor.close()
-        connection.close()
-
-
+from database.connection import db_cursor
 class NoticeService:
     """Service to handle campus notice board publications, role filtering, and notice management."""
 

@@ -1,27 +1,6 @@
-from database.connection import create_connection
+from database.connection import db_cursor
 from utils.password import hash_password
 from services.audit_service import AuditService
-from contextlib import contextmanager
-
-
-@contextmanager
-def db_cursor(dictionary=True, commit=False):
-    """Context manager to handle DB connections and boilerplate."""
-    connection = create_connection()
-    cursor = connection.cursor(dictionary=dictionary)
-    try:
-        yield cursor
-        if commit:
-            connection.commit()
-    except Exception as error:
-        if commit:
-            connection.rollback()
-        print(f"\nDatabase Error: {error}")
-    finally:
-        cursor.close()
-        connection.close()
-
-
 class SuperHeadService:
     """Service to handle Executive Super Head dashboard, campus analytics, department oversight, and admin management."""
 
@@ -96,7 +75,6 @@ class SuperHeadService:
         print("================================")
 
         with db_cursor() as cursor:
-            # Counts
             cursor.execute("SELECT COUNT(*) AS total FROM users WHERE status = 'ACTIVE'")
             total_active_users = cursor.fetchone()["total"]
 

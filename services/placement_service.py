@@ -1,25 +1,4 @@
-from database.connection import create_connection
-from contextlib import contextmanager
-
-
-@contextmanager
-def db_cursor(dictionary=True, commit=False):
-    """Context manager to handle DB connections and boilerplate."""
-    connection = create_connection()
-    cursor = connection.cursor(dictionary=dictionary)
-    try:
-        yield cursor
-        if commit:
-            connection.commit()
-    except Exception as error:
-        if commit:
-            connection.rollback()
-        print(f"\nDatabase Error: {error}")
-    finally:
-        cursor.close()
-        connection.close()
-
-
+from database.connection import db_cursor
 class PlacementService:
     """Service to handle student placement drives, job applications, criteria eligibility, and hiring news."""
 
@@ -61,7 +40,6 @@ class PlacementService:
         print("================================")
 
         with db_cursor(commit=True) as cursor:
-            # Fetch student ID
             cursor.execute("SELECT student_id, student_status FROM student WHERE user_id = %s", (student_user.user_id,))
             student = cursor.fetchone()
             if not student:
@@ -80,7 +58,6 @@ class PlacementService:
                 return
             drive_id = int(drive_id)
 
-            # Check drive validity
             cursor.execute("""
                 SELECT d.drive_id, d.drive_title, d.drive_status, c.company_name
                 FROM drive d
@@ -97,14 +74,12 @@ class PlacementService:
                 print(f"\nThis drive is currently {drive['drive_status']} and not accepting applications.")
                 return
 
-            # Check already applied
             cursor.execute("SELECT application_id, status FROM student_application WHERE student_id = %s AND drive_id = %s", (student_id, drive_id))
             existing = cursor.fetchone()
             if existing:
                 print(f"\nYou have already applied for this drive! Current Status: {existing['status']}.")
                 return
 
-            # Insert application
             query = "INSERT INTO student_application (student_id, drive_id, status) VALUES (%s, %s, 'APPLIED')"
             cursor.execute(query, (student_id, drive_id))
             print("\n================================")

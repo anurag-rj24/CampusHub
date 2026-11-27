@@ -1,25 +1,4 @@
-from database.connection import create_connection
-from contextlib import contextmanager
-
-
-@contextmanager
-def db_cursor(dictionary=True, commit=False):
-    """Context manager to handle DB connections and boilerplate."""
-    connection = create_connection()
-    cursor = connection.cursor(dictionary=dictionary)
-    try:
-        yield cursor
-        if commit:
-            connection.commit()
-    except Exception as error:
-        if commit:
-            connection.rollback()
-        print(f"\nDatabase Error: {error}")
-    finally:
-        cursor.close()
-        connection.close()
-
-
+from database.connection import db_cursor
 class MarksService:
     """Service to handle assessment grading, CCA marks, final exams, and student report cards."""
 
@@ -46,7 +25,6 @@ class MarksService:
         print("================================")
 
         with db_cursor(commit=True) as cursor:
-            # Find faculty ID
             cursor.execute("SELECT faculty_id FROM faculty WHERE user_id = %s", (faculty_user.user_id,))
             fac = cursor.fetchone()
             if not fac:
@@ -87,7 +65,6 @@ class MarksService:
             semester = int(semester)
             student_id = int(student_id)
 
-            # Check student existence
             cursor.execute("SELECT s.student_id, u.first_name, u.last_name FROM student s JOIN users u ON s.user_id = u.user_id WHERE s.student_id = %s", (student_id,))
             student = cursor.fetchone()
             if not student:

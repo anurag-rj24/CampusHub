@@ -1,31 +1,10 @@
-from database.connection import create_connection
+from database.connection import db_cursor
 from services.attendance_service import AttendanceService
 from services.marks_service import MarksService
 from services.notice_service import NoticeService
 from services.leave_service import LeaveService
 from services.placement_service import PlacementService
 from services.academic_service import AcademicService
-from contextlib import contextmanager
-
-
-@contextmanager
-def db_cursor(dictionary=True, commit=False):
-    """Context manager to handle DB connections and boilerplate."""
-    connection = create_connection()
-    cursor = connection.cursor(dictionary=dictionary)
-    try:
-        yield cursor
-        if commit:
-            connection.commit()
-    except Exception as error:
-        if commit:
-            connection.rollback()
-        print(f"\nDatabase Error: {error}")
-    finally:
-        cursor.close()
-        connection.close()
-
-
 class StudentService:
     """Service to handle all student portal interactions, academics, assessments, attendance, and placements."""
 
