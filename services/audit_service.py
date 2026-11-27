@@ -1,25 +1,4 @@
-from database.connection import create_connection
-from contextlib import contextmanager
-
-
-@contextmanager
-def db_cursor(dictionary=True, commit=False):
-    """Context manager to handle DB connections and boilerplate."""
-    connection = create_connection()
-    cursor = connection.cursor(dictionary=dictionary)
-    try:
-        yield cursor
-        if commit:
-            connection.commit()
-    except Exception as error:
-        if commit:
-            connection.rollback()
-        print(f"\nDatabase Error: {error}")
-    finally:
-        cursor.close()
-        connection.close()
-
-
+from database.connection import db_cursor
 class AuditService:
     """Service to record and view system audit logs."""
 
@@ -34,7 +13,6 @@ class AuditService:
             with db_cursor(commit=True) as cursor:
                 cursor.execute(query, (user_id, action, table_name, record_id, description, ip_address))
         except Exception as e:
-            # Audit logging failure should not break main flow
             pass
 
     def view_all_logs(self, limit=50):
