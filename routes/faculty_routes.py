@@ -1,6 +1,7 @@
 import datetime
 from flask import render_template, request, redirect, url_for, session, flash
 from configs.database import get_db
+from utils.db_helpers import get_faculty_id, get_faculty_subjects
 from middlewares.auth_middleware import login_required, log_audit
 
 
@@ -223,13 +224,7 @@ def register_faculty_routes(app):
         faculty = cursor.fetchone()
         faculty_id = faculty['faculty_id'] if faculty else 0
 
-        cursor.execute("""
-            SELECT s.subject_id, s.subject_code, s.subject_name
-            FROM faculty_subject fs
-            JOIN subject s ON fs.subject_id = s.subject_id
-            WHERE fs.faculty_id = %s
-        """, (faculty_id,))
-        subjects = cursor.fetchall()
+        subjects = get_faculty_subjects(cursor, faculty_id)
 
         query = """
             SELECT s.student_id, s.enrollment_number, s.blood_group, s.student_status,
@@ -293,13 +288,7 @@ def register_faculty_routes(app):
         faculty = cursor.fetchone()
         faculty_id = faculty['faculty_id'] if faculty else 0
 
-        cursor.execute("""
-            SELECT s.subject_id, s.subject_code, s.subject_name
-            FROM faculty_subject fs
-            JOIN subject s ON fs.subject_id = s.subject_id
-            WHERE fs.faculty_id = %s
-        """, (faculty_id,))
-        subjects = cursor.fetchall()
+        subjects = get_faculty_subjects(cursor, faculty_id)
 
         selected_subject_id = request.args.get('subject_id') or (subjects[0]['subject_id'] if subjects else None)
         students = []
@@ -494,13 +483,7 @@ def register_faculty_routes(app):
         faculty = cursor.fetchone()
         faculty_id = faculty['faculty_id'] if faculty else 0
 
-        cursor.execute("""
-            SELECT s.subject_id, s.subject_code, s.subject_name
-            FROM faculty_subject fs
-            JOIN subject s ON fs.subject_id = s.subject_id
-            WHERE fs.faculty_id = %s
-        """, (faculty_id,))
-        subjects = cursor.fetchall()
+        subjects = get_faculty_subjects(cursor, faculty_id)
 
         if request.method == 'POST':
             subject_id = request.form.get('subject_id')
@@ -568,13 +551,7 @@ def register_faculty_routes(app):
         faculty = cursor.fetchone()
         faculty_id = faculty['faculty_id'] if faculty else 0
 
-        cursor.execute("""
-            SELECT s.subject_id, s.subject_code, s.subject_name
-            FROM faculty_subject fs
-            JOIN subject s ON fs.subject_id = s.subject_id
-            WHERE fs.faculty_id = %s
-        """, (faculty_id,))
-        subjects = cursor.fetchall()
+        subjects = get_faculty_subjects(cursor, faculty_id)
 
         if request.method == 'POST':
             subject_id = request.form.get('subject_id')
@@ -630,13 +607,7 @@ def register_faculty_routes(app):
         faculty = cursor.fetchone()
         faculty_id = faculty['faculty_id'] if faculty else 0
 
-        cursor.execute("""
-            SELECT s.subject_id, s.subject_code, s.subject_name
-            FROM faculty_subject fs
-            JOIN subject s ON fs.subject_id = s.subject_id
-            WHERE fs.faculty_id = %s
-        """, (faculty_id,))
-        subjects = cursor.fetchall()
+        subjects = get_faculty_subjects(cursor, faculty_id)
 
         if request.method == 'POST':
             subject_id = request.form.get('subject_id')
