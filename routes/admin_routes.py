@@ -1,6 +1,7 @@
 import datetime
 from flask import render_template, request, redirect, url_for, session, flash
 from configs.database import get_db
+from utils.db_helpers import fetch_departments, fetch_subjects
 from middlewares.auth_middleware import login_required, log_audit
 from utils.password import hash_password
 
