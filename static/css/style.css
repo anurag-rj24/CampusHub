@@ -73,7 +73,6 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Background Ambient Glow */
 .ambient-glow {
   position: fixed;
   top: 0;
@@ -88,14 +87,12 @@ body {
   z-index: 0;
 }
 
-/* Gradient Text Helper */
 .gradient-text {
   background: linear-gradient(135deg, #818cf8, #38bdf8, #34d399);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Main Layout Structure */
 .app-container {
   display: flex;
   min-height: 100vh;
@@ -105,7 +102,6 @@ body {
   transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Sidebar Backdrop for Mobile */
 .sidebar-backdrop {
   display: none;
   position: fixed;
@@ -118,7 +114,6 @@ body {
   transition: opacity 0.3s ease;
 }
 
-/* Sidebar */
 .sidebar {
   width: 260px;
   background: var(--bg-sidebar);
@@ -133,7 +128,6 @@ body {
   transition: margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
 }
 
-/* Collapsed State: Sidebar cleanly hides and content expands 100% */
 .app-container.sidebar-collapsed .sidebar {
   margin-left: -260px;
   opacity: 0;
@@ -249,7 +243,6 @@ body {
   justify-content: space-between;
 }
 
-/* User Card in Sidebar Footer */
 .user-badge {
   display: flex;
   align-items: center;
@@ -289,7 +282,6 @@ body {
   color: var(--text-muted);
 }
 
-/* Main Content Area - Full Height Stretched without dead space */
 .main-content {
   flex: 1;
   min-width: 0;
@@ -378,7 +370,6 @@ body {
   transform: rotate(15deg);
 }
 
-/* Page Body - Stretches to bottom cleanly */
 .page-body {
   padding: 24px 28px;
   display: flex;
@@ -388,7 +379,6 @@ body {
   width: 100%;
 }
 
-/* Responsive Sidebar for Tablets & Mobile */
 @media (max-width: 1024px) {
   .sidebar-backdrop {
     display: block;
@@ -423,7 +413,6 @@ body {
   }
 }
 
-/* Flash Alerts */
 .alert {
   padding: 14px 18px;
   border-radius: var(--radius-md);
@@ -452,7 +441,6 @@ body {
   color: #60a5fa;
 }
 
-/* Card System */
 .glass-card {
   background: var(--bg-card);
   backdrop-filter: blur(20px);
@@ -470,9 +458,6 @@ body {
   border-color: rgba(255, 255, 255, 0.16);
 }
 
-/* ======================================================== */
-/* 🌟 LANDING & ROLE SELECTOR STYLES                        */
-/* ======================================================== */
 
 .landing-wrapper {
   min-height: 85vh;
@@ -551,7 +536,6 @@ body {
   }
 }
 
-/* Role Card Design */
 .role-card {
   text-decoration: none;
   color: inherit;
@@ -680,7 +664,6 @@ body {
   stroke: #ffffff;
 }
 
-/* Individual Role Color Themes (Harmonious Accents) */
 .role-student {
   --role-gradient: linear-gradient(135deg, #10b981, #06b6d4);
   --role-color: #10b981;
@@ -709,9 +692,6 @@ body {
   --role-glow: 0 0 30px rgba(245, 158, 11, 0.25);
 }
 
-/* ======================================================== */
-/* GENERAL UI COMPONENTS                                    */
-/* ======================================================== */
 
 .card-header {
   display: flex;
@@ -730,7 +710,6 @@ body {
   gap: 8px;
 }
 
-/* Metric KPI Cards Grid */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -806,7 +785,6 @@ body {
   margin-top: 4px;
 }
 
-/* Grid Layouts */
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -825,7 +803,6 @@ body {
   }
 }
 
-/* Tables */
 .table-responsive {
   width: 100%;
   overflow-x: auto;
@@ -873,7 +850,6 @@ body {
   background: rgba(0, 0, 0, 0.02);
 }
 
-/* Badges */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -909,7 +885,6 @@ body {
   color: #22d3ee;
 }
 
-/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -963,7 +938,6 @@ body {
   border-radius: var(--radius-sm);
 }
 
-/* Form Elements */
 .form-group {
   margin-bottom: 18px;
 }
@@ -997,7 +971,6 @@ select.form-control {
   cursor: pointer;
 }
 
-/* Progress Bars */
 .progress-bar-wrap {
   width: 100%;
   height: 8px;
@@ -1026,7 +999,6 @@ select.form-control {
   background: linear-gradient(90deg, #ef4444, #f87171);
 }
 
-/* Animations */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -1037,9 +1009,6 @@ select.form-control {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ======================================================== */
-/* 🔐 MODERN AUTHENTICATION & LOGIN STYLES                  */
-/* ======================================================== */
 
 .auth-wrapper {
   min-height: 85vh;
@@ -1290,11 +1259,7 @@ select.form-control {
   transform: translateX(-3px);
 }
 
-/* ======================================================== */
-/* 🚀 RESPONSIVE FLUID DASHBOARD OVERVIEW & CONTENT TABS    */
-/* ======================================================== */
 
-/* Tab Bar Navigation */
 .content-tab-bar {
   background: var(--bg-card);
   backdrop-filter: blur(20px);
@@ -1327,7 +1292,6 @@ select.form-control {
   gap: 8px;
 }
 
-/* Tab Panels */
 .content-tab-panel {
   display: none;
   animation: fadeIn 0.35s ease-out;
@@ -1337,7 +1301,6 @@ select.form-control {
   display: block;
 }
 
-/* Fluid Adaptive Dashboard Grids */
 .dash-matrix-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -1359,7 +1322,6 @@ select.form-control {
   width: 100%;
 }
 
-/* Filter Chips Bar */
 .filter-chips-bar {
   display: flex;
   gap: 8px;
@@ -1388,7 +1350,6 @@ select.form-control {
   box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
 }
 
-/* Video Lectures Grid */
 .videos-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -1476,7 +1437,6 @@ select.form-control {
   justify-content: space-between;
 }
 
-/* Gallery Grid */
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -1533,7 +1493,6 @@ select.form-control {
   letter-spacing: 0.5px;
 }
 
-/* Events Grid */
 .events-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -1595,7 +1554,6 @@ select.form-control {
   letter-spacing: 0.8px;
 }
 
-/* Modal Overlay & Dialog */
 .modal-overlay {
   display: none;
   position: fixed;
@@ -1651,9 +1609,6 @@ select.form-control {
   background: rgba(255, 255, 255, 0.1);
 }
 
-/* ==========================================================================
-   COMPREHENSIVE LIGHT MODE / WHITE THEME HARMONIZATION SYSTEM
-   ========================================================================== */
 
 [data-theme="light"] body {
   background-color: #f8fafc;
@@ -1667,7 +1622,6 @@ select.form-control {
               radial-gradient(circle at 80% 20%, rgba(245, 158, 11, 0.05) 0%, transparent 40%);
 }
 
-/* Cards & Containers in Light Mode */
 [data-theme="light"] .card,
 [data-theme="light"] .glass-card,
 [data-theme="light"] .auth-card,
@@ -1687,7 +1641,6 @@ select.form-control {
   border-bottom-color: #e2e8f0 !important;
 }
 
-/* Headings & Text in Light Mode */
 [data-theme="light"] h1,
 [data-theme="light"] h2,
 [data-theme="light"] h3,
@@ -1709,7 +1662,6 @@ select.form-control {
   color: #475569 !important;
 }
 
-/* Inner nested boxes and metadata containers in Light Mode */
 [data-theme="light"] div[style*="rgba(15, 23, 42"],
 [data-theme="light"] div[style*="rgba(30, 41, 59"],
 [data-theme="light"] div[style*="rgba(255, 255, 255, 0.03)"],
@@ -1721,7 +1673,6 @@ select.form-control {
   color: #0f172a !important;
 }
 
-/* Text overrides in Light Mode */
 [data-theme="light"] [style*="color: #fff"],
 [data-theme="light"] [style*="color:#fff"],
 [data-theme="light"] [style*="color: #ffffff"],
@@ -1748,7 +1699,6 @@ select.form-control {
   color: #0284c7 !important;
 }
 
-/* Maintain crisp white text on primary buttons & active badges */
 [data-theme="light"] .btn-primary,
 [data-theme="light"] .btn-primary *,
 [data-theme="light"] .nav-link.active,
@@ -1758,7 +1708,6 @@ select.form-control {
   color: #ffffff !important;
 }
 
-/* Secondary Buttons & Toggles in Light Mode */
 [data-theme="light"] .btn-secondary,
 [data-theme="light"] .theme-toggle-btn,
 [data-theme="light"] .sidebar-toggle-btn {
@@ -1774,7 +1723,6 @@ select.form-control {
   color: #0f172a !important;
 }
 
-/* Form Inputs & Controls in Light Mode */
 [data-theme="light"] .form-control,
 [data-theme="light"] input[type="text"],
 [data-theme="light"] input[type="email"],
@@ -1813,7 +1761,6 @@ select.form-control {
   color: #1e293b !important;
 }
 
-/* High Contrast Badges in Light Mode */
 [data-theme="light"] .badge-success {
   background: #dcfce7 !important;
   color: #15803d !important;
@@ -1845,7 +1792,6 @@ select.form-control {
   border: 1px solid #bae6fd !important;
 }
 
-/* Tables in Light Mode */
 [data-theme="light"] .table,
 [data-theme="light"] .data-table {
   color: #0f172a !important;
@@ -1870,7 +1816,6 @@ select.form-control {
   background: #f8fafc !important;
 }
 
-/* Modals & Dialogs in Light Mode */
 [data-theme="light"] .modal-overlay,
 [data-theme="light"] #reportModal,
 [data-theme="light"] #itemDetailModal,
@@ -1907,7 +1852,6 @@ select.form-control {
   color: #0f172a !important;
 }
 
-/* Sidebar & Navigation in Light Mode */
 [data-theme="light"] .sidebar {
   background: #ffffff !important;
   border-right: 1px solid #e2e8f0 !important;
@@ -1927,7 +1871,6 @@ select.form-control {
   color: #94a3b8 !important;
 }
 
-/* Tabs & Filter Pills in Light Mode */
 [data-theme="light"] .tab-btn,
 [data-theme="light"] .filter-pill {
   background: #f1f5f9 !important;
@@ -1942,7 +1885,6 @@ select.form-control {
   border-color: var(--primary) !important;
 }
 
-/* Portal Role Cards in Light Mode */
 [data-theme="light"] .portal-card {
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
