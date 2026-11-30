@@ -5,7 +5,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initSearchFilters();
 });
 
-// Theme Management
 function initTheme() {
     const savedTheme = localStorage.getItem('campushub_theme') || 'dark';
     document.documentElement.setAttribute('data-theme', savedTheme);
@@ -27,7 +26,6 @@ function updateThemeIcon(theme) {
     }
 }
 
-// Live Search & Filter for Tables
 function initSearchFilters() {
     document.querySelectorAll('[data-table-search]').forEach(input => {
         const targetId = input.getAttribute('data-table-search');
@@ -46,7 +44,6 @@ function initSearchFilters() {
     });
 }
 
-// Modal Control
 function openModal(id) {
     const modal = document.getElementById(id);
     if (modal) {
@@ -63,7 +60,6 @@ function closeModal(id) {
     }
 }
 
-// Close modal on escape key or clicking outside
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
@@ -78,7 +74,6 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// Export Table to CSV
 function exportTableToCSV(tableId, filename = 'export.csv') {
     const table = document.getElementById(tableId);
     if (!table) return;
@@ -91,7 +86,6 @@ function exportTableToCSV(tableId, filename = 'export.csv') {
         let rowData = [];
         const cols = row.querySelectorAll('th, td');
         cols.forEach(col => {
-            // Ignore action buttons column if needed
             if (col.classList.contains('no-export')) return;
             let text = col.innerText.replace(/"/g, '""').trim();
             rowData.push('"' + text + '"');
@@ -109,7 +103,6 @@ function exportTableToCSV(tableId, filename = 'export.csv') {
     document.body.removeChild(downloadLink);
 }
 
-// Sidebar State & Toggle
 function initSidebar() {
     const isCollapsed = localStorage.getItem('campushub_sidebar_collapsed') === 'true';
     const appContainer = document.getElementById('appContainer');
@@ -118,12 +111,10 @@ function initSidebar() {
     }
 }
 
-// Sidebar Scroll Persistence & Stability
 function initSidebarScroll() {
     const sidebarNav = document.querySelector('.sidebar-nav') || document.querySelector('.sidebar');
     if (!sidebarNav) return;
 
-    // Restore saved scroll position
     const savedScroll = sessionStorage.getItem('campushub_sidebar_scroll');
     if (savedScroll !== null) {
         sidebarNav.scrollTop = parseInt(savedScroll, 10);
@@ -138,7 +129,6 @@ function initSidebarScroll() {
         }
     }
 
-    // Save scroll position on scroll and before navigation
     sidebarNav.addEventListener('scroll', () => {
         sessionStorage.setItem('campushub_sidebar_scroll', sidebarNav.scrollTop);
     }, { passive: true });
@@ -156,7 +146,6 @@ function toggleSidebar() {
     if (!appContainer) return;
 
     if (window.innerWidth <= 1024) {
-        // Mobile Drawer Toggle
         if (sidebar) {
             sidebar.classList.toggle('mobile-open');
         }
@@ -165,20 +154,16 @@ function toggleSidebar() {
             backdrop.classList.toggle('active');
         }
     } else {
-        // Desktop Full Width Collapse
         const isCollapsed = appContainer.classList.toggle('sidebar-collapsed');
         localStorage.setItem('campushub_sidebar_collapsed', isCollapsed);
     }
 
-    // Trigger chart resize if charts are present
     setTimeout(() => {
         window.dispatchEvent(new Event('resize'));
     }, 350);
 }
 
-// Interactive Dashboard Content Tabs Switcher (News, Videos, Gallery, Events)
 function switchContentTab(tabName, btnElement) {
-    // Update active button
     const container = btnElement.closest('.content-tab-bar') || btnElement.parentElement;
     if (container) {
         container.querySelectorAll('.tab-btn').forEach(b => {
@@ -189,52 +174,36 @@ function switchContentTab(tabName, btnElement) {
         btnElement.classList.add('btn-primary');
     }
 
-    // Hide all tab panels
     document.querySelectorAll('.content-tab-panel').forEach(panel => {
         panel.classList.remove('active');
     });
 
-    // Show selected panel
     const targetPanel = document.getElementById('panel-' + tabName);
     if (targetPanel) {
         targetPanel.classList.add('active');
     }
 }
 
-// Category filter for gallery / videos / events
-function filterGalleryItems(category, btnElement) {
+function filterItemsByCategory(selector, category, btnElement) {
     if (btnElement && btnElement.parentElement) {
         btnElement.parentElement.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
         btnElement.classList.add('active');
     }
 
-    document.querySelectorAll('.gallery-item').forEach(item => {
+    document.querySelectorAll(selector).forEach(item => {
         const itemCat = item.getAttribute('data-category');
-        if (category === 'all' || itemCat === category) {
-            item.style.display = '';
-        } else {
-            item.style.display = 'none';
-        }
+        item.style.display = (category === 'all' || itemCat === category) ? '' : 'none';
     });
+}
+
+function filterGalleryItems(category, btnElement) {
+    filterItemsByCategory('.gallery-item', category, btnElement);
 }
 
 function filterVideoItems(category, btnElement) {
-    if (btnElement && btnElement.parentElement) {
-        btnElement.parentElement.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-        btnElement.classList.add('active');
-    }
-
-    document.querySelectorAll('.video-card-item').forEach(item => {
-        const itemCat = item.getAttribute('data-category');
-        if (category === 'all' || itemCat === category) {
-            item.style.display = '';
-        } else {
-            item.style.display = 'none';
-        }
-    });
+    filterItemsByCategory('.video-card-item', category, btnElement);
 }
 
-// Play Video Modal Demo
 function playLectureVideo(title, speaker, duration) {
     const modalTitle = document.getElementById('videoModalTitle');
     const modalSpeaker = document.getElementById('videoModalSpeaker');
@@ -243,7 +212,6 @@ function playLectureVideo(title, speaker, duration) {
     openModal('videoPlayerModal');
 }
 
-// Lightbox preview for gallery
 function openGalleryLightbox(title, tag, imgSrc) {
     const lightboxTitle = document.getElementById('lightboxTitle');
     const lightboxTag = document.getElementById('lightboxTag');
@@ -253,8 +221,3 @@ function openGalleryLightbox(title, tag, imgSrc) {
     if (lightboxImg) lightboxImg.src = imgSrc;
     openModal('galleryLightboxModal');
 }
-
-// Auto init sidebar on load
-document.addEventListener('DOMContentLoaded', () => {
-    initSidebar();
-});
