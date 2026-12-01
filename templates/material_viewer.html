@@ -4,7 +4,6 @@
 {% block page_title %}📖 Study Material & Lecture Notes Reader{% endblock %}
 
 {% block content %}
-<!-- Top Navigation Breadcrumb & Actions -->
 <div class="glass-card" style="margin-bottom: 20px; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
     <div style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem;">
         {% if current_user.role == 'STUDENT' %}
@@ -27,7 +26,6 @@
     </div>
 </div>
 
-<!-- Material Header Info Card -->
 <div class="glass-card" style="margin-bottom: 24px; padding: 24px; background: linear-gradient(135deg, rgba(79, 70, 229, 0.12) 0%, rgba(6, 182, 212, 0.08) 100%); border-left: 4px solid var(--primary);">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
         <div>
@@ -45,7 +43,6 @@
         </div>
     </div>
 
-    <!-- Metadata Bar -->
     <div style="display: flex; gap: 20px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-color); font-size: 0.82rem; color: var(--text-muted); flex-wrap: wrap;">
         <span>👨‍🏫 Author: <strong style="color: var(--text-primary);">{{ material.author_name or 'Prof. Dr. CampusHub Faculty' }}</strong></span>
         <span>🏛️ Department: <strong style="color: var(--text-primary);">{{ material.department_name or 'Computer Science & Engineering' }}</strong></span>
@@ -55,9 +52,7 @@
     </div>
 </div>
 
-<!-- Reader Content Layout: 2 Columns (Content + Table of Contents Sidebar) -->
 <div class="grid-2" style="grid-template-columns: 280px 1fr; align-items: start; gap: 24px;">
-    <!-- Sticky Quick Navigator -->
     <div class="glass-card" style="position: sticky; top: 80px; padding: 20px;">
         <h4 style="margin: 0 0 14px; font-size: 0.95rem; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
             📑 Table of Contents
@@ -87,9 +82,7 @@
         </div>
     </div>
 
-    <!-- Main Content Reader -->
     <div style="display: flex; flex-direction: column; gap: 24px;">
-        <!-- Section 1: Objectives -->
         <div class="glass-card" id="sec-objectives">
             <div class="card-header">
                 <h3 class="card-title">🎯 1. Course Learning Objectives & Unit Outcomes</h3>
@@ -105,7 +98,6 @@
             </div>
         </div>
 
-        <!-- Section 2: Core Concepts -->
         <div class="glass-card" id="sec-theoretical">
             <div class="card-header">
                 <h3 class="card-title">💡 2. Theoretical Concepts & System Architecture</h3>
@@ -137,7 +129,6 @@
             </div>
         </div>
 
-        <!-- Section 3: Mathematical Formulation -->
         <div class="glass-card" id="sec-algorithm">
             <div class="card-header">
                 <h3 class="card-title">📐 3. Mathematical & Algorithmic Formulation</h3>
@@ -153,7 +144,6 @@
             </div>
         </div>
 
-        <!-- Section 4: Implementation Code -->
         <div class="glass-card" id="sec-implementation">
             <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <h3 class="card-title">💻 4. Code Implementation & Laboratory Benchmark</h3>
@@ -198,7 +188,6 @@ def a_star_search(graph, start, goal, heuristic_func):
             </div>
         </div>
 
-        <!-- Section 5: Practice Questions -->
         <div class="glass-card" id="sec-practice">
             <div class="card-header">
                 <h3 class="card-title">❓ 5. Self-Assessment & Review Questions</h3>

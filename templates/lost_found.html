@@ -25,7 +25,6 @@
     </div>
 </div>
 
-<!-- Fast Stats Row -->
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
     <div class="glass-card" style="padding: 16px 20px; display: flex; align-items: center; gap: 14px; background: rgba(16, 185, 129, 0.08); border-left: 4px solid #10b981;">
         <div style="font-size: 2rem;">🟢</div>
@@ -57,7 +56,6 @@
     </div>
 </div>
 
-<!-- Search & Category Filters -->
 <div class="glass-card" style="margin-bottom: 24px; padding: 20px 24px;">
     <form method="GET" action="{{ url_for('lost_found_hub') }}" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
         <div style="flex: 2; min-width: 260px; position: relative;">
@@ -101,7 +99,6 @@
     </form>
 </div>
 
-<!-- Interactive Items Grid -->
 {% if items %}
 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 22px;">
     {% for item in items %}
@@ -112,7 +109,6 @@
          onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='var(--border-color)';">
         
         <div>
-            <!-- Top Badges -->
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                 <span class="badge {% if item.item_type == 'FOUND' %}badge-success{% else %}badge-danger{% endif %}" style="font-weight: 700; font-size: 0.8rem; letter-spacing: 0.04em;">
                     {% if item.item_type == 'FOUND' %}🟢 FOUND ITEM{% else %}🔴 LOST ITEM{% endif %}
@@ -123,7 +119,6 @@
                 </span>
             </div>
 
-            <!-- Title & Brief Description -->
             <h3 style="font-size: 1.2rem; font-weight: 700; color: #fff; margin-bottom: 8px; line-height: 1.35;">
                 {{ item.title }}
             </h3>
@@ -131,7 +126,6 @@
                 {{ item.description }}
             </p>
 
-            <!-- Metadata Box -->
             <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 0.82rem; display: flex; flex-direction: column; gap: 8px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="color: var(--text-muted);">📍 Location:</span>
@@ -147,7 +141,6 @@
             </div>
         </div>
 
-        <!-- Footer Bar & Tap Hint -->
         <div style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 14px; display: flex; justify-content: space-between; align-items: center;">
             <div>
                 {% if item.item_status == 'AVAILABLE' %}
@@ -179,11 +172,9 @@
 </div>
 {% endif %}
 
-<!-- Full Item Content & Custody Modal -->
 <div id="itemDetailModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
     <div class="glass-card" style="max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.8); padding: 28px;">
         
-        <!-- Modal Header -->
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
             <div>
                 <div style="display: flex; gap: 8px; margin-bottom: 8px;">
@@ -195,14 +186,12 @@
             <button onclick="closeItemDetailsModal()" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); border-radius: 50%; width: 36px; height: 36px; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
         </div>
 
-        <!-- Full Item Description Content -->
         <div style="margin-bottom: 20px;">
             <h4 style="font-size: 0.95rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">📄 Description & Identification Marks</h4>
             <div id="detailDescription" style="color: #cbd5e1; font-size: 0.95rem; line-height: 1.6; background: rgba(15, 23, 42, 0.6); padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.06);">
             </div>
         </div>
 
-        <!-- Custody & Contact Grid -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 24px;">
             <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 14px;">
                 <div style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">📍 Discovered Location</div>
@@ -226,7 +215,6 @@
             </div>
         </div>
 
-        <!-- Custody Status & Claim Action Form -->
         <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 14px; padding: 18px; margin-bottom: 20px;">
             <h4 style="font-size: 0.92rem; font-weight: 700; color: #818cf8; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
                 <span>⚡</span> Handover & Claim Custody Status
@@ -243,7 +231,6 @@
             </form>
         </div>
 
-        <!-- Direct Contact Actions -->
         <div style="display: flex; justify-content: flex-end; gap: 12px;">
             <button onclick="closeItemDetailsModal()" class="btn btn-secondary">Close</button>
             <a id="emailCustodianBtn" href="#" class="btn btn-primary" style="display: flex; align-items: center; gap: 8px;">
@@ -254,7 +241,6 @@
     </div>
 </div>
 
-<!-- Report Item Modal -->
 <div id="reportModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
     <div class="glass-card" style="max-width: 580px; width: 100%; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.7); padding: 28px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
