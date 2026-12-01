@@ -6,7 +6,6 @@
 <div class="auth-wrapper">
     <div class="auth-container">
         
-        <!-- CampusHub Branding on Top of Sign-In -->
         <div class="auth-brand-header">
             <div class="brand-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -19,7 +18,6 @@
             </div>
         </div>
 
-        <!-- Sleek Modern Glassmorphism Login Card -->
         <div class="glass-card auth-card {% if selected_role %}role-theme-{{ selected_role.lower().replace('_', '') }}{% endif %}">
             
             <div class="auth-card-header">
@@ -90,7 +88,6 @@
                 </button>
             </form>
 
-            <!-- Switch Back Option Below Sign In -->
             <div class="auth-switch-role">
                 <a href="{{ url_for('select_role') }}" class="switch-role-link">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">

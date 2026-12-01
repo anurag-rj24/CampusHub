@@ -4,7 +4,6 @@
 
 {% block content %}
 <div class="landing-wrapper">
-    <!-- Hero Section -->
     <div class="landing-hero">
         <h1 class="landing-title">
             Welcome to <span class="gradient-text">CampusHub</span>
@@ -14,10 +13,8 @@
         </p>
     </div>
 
-    <!-- 4 Clean, Elegant Role Cards Grid -->
     <div class="role-grid">
         
-        <!-- 1. Student -->
         <a href="{{ url_for('login', role='STUDENT') }}" class="role-card role-student">
             <div class="role-card-inner">
                 <div class="role-icon-box">
@@ -39,7 +36,6 @@
             </div>
         </a>
 
-        <!-- 2. Faculty -->
         <a href="{{ url_for('login', role='FACULTY') }}" class="role-card role-faculty">
             <div class="role-card-inner">
                 <div class="role-icon-box">
@@ -63,7 +59,6 @@
             </div>
         </a>
 
-        <!-- 3. Administrator -->
         <a href="{{ url_for('login', role='ADMIN') }}" class="role-card role-admin">
             <div class="role-card-inner">
                 <div class="role-icon-box">
@@ -85,7 +80,6 @@
             </div>
         </a>
 
-        <!-- 4. Super Head -->
         <a href="{{ url_for('login', role='SUPER_HEAD') }}" class="role-card role-superhead">
             <div class="role-card-inner">
                 <div class="role-icon-box">

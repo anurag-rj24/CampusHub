@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}CampusHub{% endblock %} | University Portal</title>
-    <!-- Fonts & ChartJS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -17,10 +16,8 @@
 
     <div class="app-container" id="appContainer">
         {% if current_user %}
-        <!-- Sidebar Backdrop for Mobile/Tablet -->
         <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
 
-        <!-- Sidebar Navigation -->
         <aside class="sidebar" id="mainSidebar">
             <div class="sidebar-header">
                 <div class="brand-icon">
@@ -261,7 +258,6 @@
                 {% endif %}
 
                 {% if current_user.role != 'ADMIN' %}
-                <!-- Universal Campus Community Links for all Roles -->
                 <div class="menu-section-label">Campus Services</div>
                 <a href="{{ url_for('lost_found_hub') }}" class="nav-link {% if request.path == '/lost-found' %}active{% endif %}">
                     <span class="icon">🔍</span> Lost & Found Hub
@@ -284,7 +280,6 @@
         </aside>
         {% endif %}
 
-        <!-- Main Content Viewport -->
         <main class="main-content">
             {% if current_user %}
             <header class="top-navbar">
