@@ -4,7 +4,6 @@
 {% block page_title %}✅ Interactive Class Roll Call & Attendance Sheet{% endblock %}
 
 {% block content %}
-<!-- Subject Selection Card -->
 <div class="glass-card" style="margin-bottom: 24px; padding: 20px 24px;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
         <div>
@@ -24,7 +23,6 @@
 <form method="POST" action="{{ url_for('faculty_attendance') }}">
     <input type="hidden" name="subject_id" value="{{ selected_subject_id }}">
 
-    <!-- Session Configuration Card -->
     <div class="glass-card" style="margin-bottom: 24px;">
         <div class="card-header">
             <h3 class="card-title">📅 Class Session Metadata</h3>
@@ -58,7 +56,6 @@
         </div>
     </div>
 
-    <!-- Student Attendance Grid -->
     <div class="glass-card" style="margin-bottom: 24px;">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <h3 class="card-title">👥 Student Roll Call Roster ({{ students|length }} Enrolled Students)</h3>
@@ -128,7 +125,6 @@
     </div>
 </form>
 
-<!-- Recent Sessions Log -->
 {% if recent_sessions %}
 <div class="glass-card">
     <div class="card-header">
