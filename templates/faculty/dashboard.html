@@ -4,7 +4,6 @@
 {% block page_title %}👨‍🏫 Faculty Command Center{% endblock %}
 
 {% block content %}
-<!-- Faculty Header Banner -->
 <div class="glass-card" style="margin-bottom: 24px; padding: 22px 28px; background: linear-gradient(135deg, rgba(79, 70, 229, 0.15) 0%, rgba(147, 51, 234, 0.1) 100%); border-left: 4px solid var(--primary);">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
         <div style="display: flex; align-items: center; gap: 18px;">
@@ -37,7 +36,6 @@
     </div>
 </div>
 
-<!-- KPI Summary Cards (Clickable) -->
 <div class="kpi-grid">
     <a href="{{ url_for('faculty_classes') }}" class="kpi-card" style="text-decoration: none; color: inherit; --card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
         <div class="kpi-icon-wrap">📚</div>
@@ -94,9 +92,7 @@
     </a>
 </div>
 
-<!-- Main Row: Today's Timetable + Quick Actions & Live Classes -->
 <div class="grid-2" style="margin-top: 24px;">
-    <!-- Today's Live Schedule -->
     <div class="glass-card">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
             <h3 class="card-title">⏰ Today's Lecture & Lab Schedule ({{ today_name }})</h3>
@@ -127,7 +123,6 @@
         </div>
     </div>
 
-    <!-- Quick Action Hub & Live Assessments -->
     <div class="glass-card">
         <div class="card-header">
             <h3 class="card-title">⚡ Faculty Quick Action Hub</h3>
@@ -180,9 +175,7 @@
     </div>
 </div>
 
-<!-- Secondary Row: Active Quizzes & Upcoming Live Classes -->
 <div class="grid-2" style="margin-top: 24px;">
-    <!-- Active Quizzes -->
     <div class="glass-card">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
             <h3 class="card-title">📝 Active Quizzes & Assessments</h3>
@@ -205,7 +198,6 @@
         </div>
     </div>
 
-    <!-- Upcoming Virtual Classes -->
     <div class="glass-card">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
             <h3 class="card-title">🎥 Scheduled Online Virtual Classes</h3>

@@ -4,7 +4,6 @@
 {% block page_title %}👥 Student Management & Mentoring Directory{% endblock %}
 
 {% block content %}
-<!-- Search & Filter Controls -->
 <div class="glass-card" style="margin-bottom: 24px; padding: 18px 24px;">
     <form method="GET" action="{{ url_for('faculty_students') }}" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 260px;">
@@ -19,7 +18,6 @@
     </form>
 </div>
 
-<!-- Student Roster Table -->
 <div class="glass-card">
     <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
         <h3 class="card-title">📋 Active Student Directory ({{ students|length }} Students)</h3>
@@ -93,7 +91,6 @@
     </div>
 </div>
 
-<!-- Mentoring Feedback Modal -->
 <div id="feedbackModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
     <div class="glass-card" style="width: 100%; max-width: 520px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">

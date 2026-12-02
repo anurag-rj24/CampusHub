@@ -21,7 +21,6 @@
     </div>
 </div>
 
-<!-- Day Selector Navigation Tabs -->
 <div class="glass-card" style="margin-bottom: 20px; padding: 12px 18px;">
     <div style="display: flex; gap: 8px; overflow-x: auto;" id="dayTabs">
         {% for day, slots in timetable_grid.items() %}
@@ -32,7 +31,6 @@
     </div>
 </div>
 
-<!-- Day Schedule Cards -->
 {% for day, slots in timetable_grid.items() %}
 <div class="day-schedule-block" id="schedule-{{ day }}" style="{% if not loop.first %}display: none;{% endif %}">
     <div class="glass-card">
