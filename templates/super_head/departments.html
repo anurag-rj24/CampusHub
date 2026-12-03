@@ -1,63 +1,91 @@
 {% extends 'base.html' %}
 
-{% block title %}Department Management | CampusHub{% endblock %}
-{% block page_title %}🏛️ University Academic Departments Management{% endblock %}
+{% block title %}Departments Oversight | CampusHub{% endblock %}
+{% block page_title %}🏛️ Executive Department Oversight & Resource Balance{% endblock %}
 
 {% block content %}
-<div class="grid-2">
-    <!-- Add Department Form -->
-    <div class="glass-card">
-        <div class="card-header">
-            <h3 class="card-title">➕ Add New Department</h3>
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">🏛️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Academic Departments</span>
+            <span class="kpi-value">{{ departments|length }}</span>
+            <span class="kpi-meta">Institutional Read-Only Oversight</span>
         </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">🎓</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Students</span>
+            <span class="kpi-value">{{ departments | sum(attribute='student_count') }}</span>
+            <span class="kpi-meta">Active Across Schools</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">👨‍🏫</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Faculty</span>
+            <span class="kpi-value">{{ departments | sum(attribute='faculty_count') }}</span>
+            <span class="kpi-meta">Teaching & HOD Leadership</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">💰</div>
+        <div class="kpi-info">
+            <span class="kpi-label">FY 2026-27 Budget</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(departments | sum(attribute='allocated_budget')) }}</span>
+            <span class="kpi-meta">Spent: ₹{{ "{:,.0f}".format(departments | sum(attribute='spent_amount')) }}</span>
+        </div>
+    </div>
+</div>
 
-        <form method="POST" action="{{ url_for('super_head_departments') }}">
-            <div class="form-group">
-                <label class="form-label" for="department_name">Department Full Name</label>
-                <input type="text" id="department_name" name="department_name" class="form-control" placeholder="e.g. Electrical & Electronics Engineering" required>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label" for="department_code">Department Code</label>
-                <input type="text" id="department_code" name="department_code" class="form-control" placeholder="e.g. EEE" required style="text-transform: uppercase;">
-            </div>
-
-            <button type="submit" class="btn btn-primary" style="width: 100%;">
-                <span>➕ Create Department</span>
-            </button>
-        </form>
+<div class="glass-card" style="margin-top: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">📋 Department Governance, Academic & Budget Comparison</h3>
+        <div style="display: flex; gap: 10px;">
+            <a href="{{ url_for('super_head_budget') }}" class="btn btn-primary btn-sm">Manage Budgets →</a>
+            <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('sh-dept-table', 'executive_department_oversight.csv')">📥 Export CSV</button>
+        </div>
     </div>
 
-    <!-- Departments List -->
-    <div class="glass-card">
-        <div class="card-header">
-            <h3 class="card-title">🏛️ Active Academic Departments ({{ departments|length }})</h3>
-        </div>
-
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Code</th>
-                        <th>Department Name</th>
-                        <th>Students</th>
-                        <th>Faculty</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for d in departments %}
-                    <tr>
-                        <td>#{{ d.department_id }}</td>
-                        <td><span class="badge badge-primary">{{ d.department_code }}</span></td>
-                        <td><strong>{{ d.department_name }}</strong></td>
-                        <td>{{ d.student_count }} Students</td>
-                        <td>{{ d.faculty_count }} Faculty</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    <div class="table-responsive">
+        <table class="data-table" id="sh-dept-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Department & HOD</th>
+                    <th>Students / Faculty</th>
+                    <th>Curriculum</th>
+                    <th>Attendance %</th>
+                    <th>Avg Marks</th>
+                    <th>FY Budget vs Spent</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in departments %}
+                <tr>
+                    <td><span class="badge badge-primary">{{ d.department_code }}</span></td>
+                    <td>
+                        <strong>{{ d.department_name }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-secondary);">HOD: {{ d.hod_name or 'Unassigned' }}</span>
+                    </td>
+                    <td>
+                        <strong>{{ d.student_count }}</strong> Students • <strong>{{ d.faculty_count }}</strong> Faculty<br>
+                        <span style="font-size: 0.74rem; color: var(--text-muted);">
+                            Ratio: {{ (d.student_count / d.faculty_count)|round(1) if d.faculty_count > 0 else 'N/A' }}:1
+                        </span>
+                    </td>
+                    <td style="font-size: 0.82rem;">{{ d.course_count }} Courses • {{ d.subject_count }} Subjects</td>
+                    <td><span class="badge {% if d.attendance_pct >= 75 %}badge-success{% else %}badge-danger{% endif %}">{{ d.attendance_pct }}%</span></td>
+                    <td><strong>{{ d.avg_marks }}</strong></td>
+                    <td>
+                        <strong>₹{{ "{:,.0f}".format(d.allocated_budget) }}</strong><br>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Spent: ₹{{ "{:,.0f}".format(d.spent_amount) }}</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 {% endblock %}
