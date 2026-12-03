@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Activity Logs | CampusHub{% endblock %}
+{% block page_title %}🛡️ Administrative Activity & Security Audit Logs{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">📜</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Events</span>
+            <span class="kpi-value">{{ summary.total_events or 0 }}</span>
+            <span class="kpi-meta">Tracked System Operations</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">🔑</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Login Events</span>
+            <span class="kpi-value">{{ summary.login_events or 0 }}</span>
+            <span class="kpi-meta">Authentication Audits</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✍️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Record Changes</span>
+            <span class="kpi-value">{{ summary.mutation_events or 0 }}</span>
+            <span class="kpi-meta">Inserts, Updates & Deletes</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">👥</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Active Actors</span>
+            <span class="kpi-value">{{ summary.unique_actors or 0 }}</span>
+            <span class="kpi-meta">Distinct Users Logged</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('admin_activity_logs') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Action Type</label>
+            <select name="action" class="form-control">
+                <option value="">All Actions</option>
+                {% for act in ['LOGIN', 'LOGOUT', 'INSERT', 'UPDATE', 'DELETE', 'APPROVE', 'REJECT', 'ACTION', 'FEEDBACK'] %}
+                <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Actor Role</label>
+            <select name="role" class="form-control">
+                <option value="">All Roles</option>
+                {% for r in ['STUDENT', 'FACULTY', 'ADMIN', 'SUPER_HEAD'] %}
+                <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 170px; margin-bottom: 0;">
+            <label class="form-label">Target Table</label>
+            <select name="table_name" class="form-control">
+                <option value="">All Tables</option>
+                {% for t in table_names %}
+                <option value="{{ t }}" {% if table_filter == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter Logs</button>
+        <a href="{{ url_for('admin_activity_logs') }}" class="btn btn-secondary">Reset</a>
+    </form>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">📜 System Activity Ledger ({{ logs|length }} Recent Entries)</h3>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="Search actor, table, details..." class="form-control" style="width: 240px; padding: 6px 12px; font-size: 0.85rem;" data-table-search="admin-logs-table">
+            <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('admin-logs-table', 'admin_activity_logs.csv')">📥 Export CSV</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="admin-logs-table">
+            <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Role</th>
+                    <th>Table & Record</th>
+                    <th>Description</th>
+                    <th>IP Address</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in logs %}
+                <tr>
+                    <td>#{{ l.log_id }}</td>
+                    <td>
+                        <span class="badge {% if l.action in ['INSERT', 'APPROVE'] %}badge-success{% elif l.action == 'UPDATE' %}badge-primary{% elif l.action in ['DELETE', 'REJECT'] %}badge-danger{% else %}badge-secondary{% endif %}">
+                            {{ l.action }}
+                        </span>
+                    </td>
+                    <td>
+                        <strong>{{ l.first_name or 'System' }} {{ l.last_name or '' }}</strong><br>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">{{ l.email or '-' }}</span>
+                    </td>
+                    <td><span class="badge badge-primary" style="font-size: 0.72rem;">{{ l.role or 'SYSTEM' }}</span></td>
+                    <td><code>{{ l.table_name or '-' }}</code> #{{ l.record_id or '-' }}</td>
+                    <td style="font-size: 0.84rem;">{{ l.description }}</td>
+                    <td style="font-size: 0.78rem; color: var(--text-muted);">{{ l.ip_address or '127.0.0.1' }}</td>
+                    <td style="font-size: 0.78rem; color: var(--text-muted); white-space: nowrap;">{{ l.created_at }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" style="text-align:center; color: var(--text-muted); padding: 24px;">No activity logs match your filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
