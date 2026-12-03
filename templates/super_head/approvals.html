@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block title %}Executive Approvals | CampusHub{% endblock %}
+{% block page_title %}✅ Executive Approvals, Proposals & Escalations{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">📋</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Proposals</span>
+            <span class="kpi-value">{{ summary.total or 0 }}</span>
+            <span class="kpi-meta">Institutional Requests</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #f59e0b; --icon-bg: rgba(245, 158, 11, 0.15); --icon-color: #f59e0b;">
+        <div class="kpi-icon-wrap">⏳</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Pending Proposals</span>
+            <span class="kpi-value">{{ summary.pending_cnt or 0 }}</span>
+            <span class="kpi-meta">{{ escalated_leaves|length }} Pending Leave Escalations</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Approved</span>
+            <span class="kpi-value">{{ summary.approved_cnt or 0 }}</span>
+            <span class="kpi-meta">Executive Sign-Offs</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #ef4444; --icon-bg: rgba(239, 68, 68, 0.15); --icon-color: #ef4444;">
+        <div class="kpi-icon-wrap">❌</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Rejected</span>
+            <span class="kpi-value">{{ summary.rejected_cnt or 0 }}</span>
+            <span class="kpi-meta">Declined Proposals</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('super_head_approvals') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+            <label class="form-label">Filter Proposal Status</label>
+            <select name="status" class="form-control">
+                <option value="">All Proposals</option>
+                {% for st in ['PENDING', 'APPROVED', 'REJECTED'] %}
+                <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('super_head_approvals') }}" class="btn btn-secondary">Reset</a>
+        <button type="button" class="btn btn-success" onclick="openModal('newProposalModal')">➕ Log Executive Proposal</button>
+    </form>
+</div>
+
+<div class="glass-card" style="margin-bottom: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">🏛️ Department & Administrative Proposals ({{ proposals|length }})</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID / Priority</th>
+                    <th>Proposal & Scope</th>
+                    <th>Department</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Decision Notes</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in proposals %}
+                <tr>
+                    <td>
+                        <strong>#APR-{{ p.approval_id }}</strong><br>
+                        <span class="badge {% if p.priority == 'URGENT' %}badge-danger{% elif p.priority == 'HIGH' %}badge-warning{% else %}badge-primary{% endif %}" style="font-size: 0.7rem;">{{ p.priority }}</span>
+                    </td>
+                    <td style="max-width: 280px;">
+                        <span class="badge badge-secondary" style="font-size: 0.7rem;">{{ p.request_type.replace('_', ' ') }}</span><br>
+                        <strong>{{ p.title }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-secondary);">{{ p.description }}</span>
+                    </td>
+                    <td>{{ p.department_code or 'INSTITUTION' }}</td>
+                    <td>{% if p.requested_amount and p.requested_amount > 0 %}<strong>₹{{ "{:,.0f}".format(p.requested_amount) }}</strong>{% else %}-{% endif %}</td>
+                    <td><span class="badge {% if p.status == 'APPROVED' %}badge-success{% elif p.status == 'REJECTED' %}badge-danger{% else %}badge-warning{% endif %}">{{ p.status }}</span></td>
+                    <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                        {{ p.decision_notes or 'Awaiting Super Head review' }}
+                        {% if p.reviewer_name %}<br><span style="font-size: 0.72rem; color: var(--text-muted);">By {{ p.reviewer_name }}</span>{% endif %}
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-primary btn-sm"
+                            onclick="openDecideModal({{ p.approval_id }}, '{{ p.title|replace("'", "\\'") }}', '{{ p.status }}', '{{ (p.decision_notes or '')|replace("'", "\\'") }}')">
+                            Review
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="text-align:center; color: var(--text-muted); padding: 24px;">No proposals found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">📬 Pending Leave Escalations (Faculty & Exceptional Cases)</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Leave ID</th>
+                    <th>Applicant</th>
+                    <th>Type & Duration</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Executive Override</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lr in escalated_leaves %}
+                <tr>
+                    <td>#{{ lr.request_id }}</td>
+                    <td>
+                        <strong>{{ lr.first_name }} {{ lr.last_name }}</strong><br>
+                        <span class="badge {% if lr.role == 'FACULTY' %}badge-secondary{% else %}badge-primary{% endif %}" style="font-size: 0.7rem;">{{ lr.role }}</span>
+                        <span style="font-size: 0.74rem; color: var(--text-muted);">{{ lr.department_code }}</span>
+                    </td>
+                    <td style="font-size: 0.82rem;">
+                        <span class="badge badge-primary">{{ lr.leave_type }}</span><br>
+                        {{ lr.from_date }} → {{ lr.to_date }} ({{ lr.total_days }}d)
+                    </td>
+                    <td style="max-width: 240px; font-size: 0.82rem;">{{ lr.reason }}</td>
+                    <td><span class="badge badge-warning">{{ lr.curr_status.replace('_', ' ') }}</span></td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            <form method="POST" action="{{ url_for('super_head_leave_decide', request_id=lr.request_id) }}" style="margin:0;">
+                                <input type="hidden" name="decision" value="APPROVED">
+                                <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('super_head_leave_decide', request_id=lr.request_id) }}" style="margin:0;">
+                                <input type="hidden" name="decision" value="REJECTED">
+                                <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 20px;">No pending leave escalations.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="decideModal">
+    <div class="modal-box" style="max-width: 520px;">
+        <div class="modal-header">
+            <h3 style="margin:0;" id="decideTitle">Executive Decision</h3>
+            <button type="button" class="modal-close" onclick="closeModal('decideModal')">&times;</button>
+        </div>
+        <form id="decideForm" method="POST" action="">
+            <div class="form-group">
+                <label class="form-label">Executive Decision</label>
+                <select name="decision" id="decideStatus" class="form-control">
+                    <option value="APPROVED">✅ APPROVE</option>
+                    <option value="REJECTED">❌ REJECT</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Decision Notes / Directive</label>
+                <textarea name="decision_notes" id="decideNotes" rows="3" class="form-control" placeholder="Enter executive approval conditions or feedback..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('decideModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Record Decision</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="newProposalModal">
+    <div class="modal-box" style="max-width: 580px;">
+        <div class="modal-header">
+            <h3 style="margin:0;">➕ Log Executive Proposal</h3>
+            <button type="button" class="modal-close" onclick="closeModal('newProposalModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('super_head_approvals') }}">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Request Type</label>
+                    <select name="request_type" class="form-control">
+                        <option value="BUDGET_PROPOSAL">BUDGET PROPOSAL</option>
+                        <option value="DEPARTMENT_EXPANSION">DEPARTMENT EXPANSION</option>
+                        <option value="POLICY_SIGN_OFF">POLICY SIGN OFF</option>
+                        <option value="INFRASTRUCTURE_CAPEX">INFRASTRUCTURE CAPEX</option>
+                        <option value="EXCEPTIONAL_LEAVE">EXCEPTIONAL LEAVE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select name="department_id" class="form-control">
+                        <option value="">Institution-Wide</option>
+                        {% for d in departments %}
+                        <option value="{{ d.department_id }}">{{ d.department_code }} — {{ d.department_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Requested Amount (₹)</label>
+                    <input type="number" step="1000" name="requested_amount" value="0" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Priority</label>
+                    <select name="priority" class="form-control">
+                        <option value="NORMAL">NORMAL</option>
+                        <option value="HIGH">HIGH</option>
+                        <option value="URGENT">URGENT</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Proposal Title *</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Justification & Scope *</label>
+                <textarea name="description" rows="3" class="form-control" required></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('newProposalModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit Proposal</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openDecideModal(id, title, status, notes) {
+    document.getElementById('decideTitle').textContent = `#APR-${id} — ${title}`;
+    document.getElementById('decideForm').action = `/super-head/approvals/decide/${id}`;
+    document.getElementById('decideStatus').value = status === 'REJECTED' ? 'REJECTED' : 'APPROVED';
+    document.getElementById('decideNotes').value = notes;
+    openModal('decideModal');
+}
+</script>
+{% endblock %}
