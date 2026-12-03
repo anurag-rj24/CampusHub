@@ -4,9 +4,43 @@
 {% block page_title %}🔍 Enterprise Security Audit Logs & Traceability{% endblock %}
 
 {% block content %}
+<div class="glass-card" style="margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('super_head_audit_logs') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Action</label>
+            <select name="action" class="form-control">
+                <option value="">All Actions</option>
+                {% for act in ['LOGIN', 'LOGIN_FAILED', 'LOGOUT', 'INSERT', 'UPDATE', 'DELETE', 'APPROVE', 'REJECT', 'ACTION'] %}
+                <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Role</label>
+            <select name="role" class="form-control">
+                <option value="">All Roles</option>
+                {% for r in ['STUDENT', 'FACULTY', 'ADMIN', 'SUPER_HEAD'] %}
+                <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 170px; margin-bottom: 0;">
+            <label class="form-label">Affected Table</label>
+            <select name="table_name" class="form-control">
+                <option value="">All Tables</option>
+                {% for t in table_names %}
+                <option value="{{ t }}" {% if table_filter == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('super_head_audit_logs') }}" class="btn btn-secondary">Reset</a>
+    </form>
+</div>
+
 <div class="glass-card">
     <div class="card-header">
-        <h3 class="card-title">📜 Immutable System Activity Ledger ({{ logs|length }} Recent Events)</h3>
+        <h3 class="card-title">📜 Immutable System Activity Ledger ({{ logs|length }} Events)</h3>
         <div style="display: flex; gap: 10px;">
             <input type="text" placeholder="Search logs (user, action, table)..." class="form-control" style="width: 260px; padding: 6px 12px; font-size: 0.85rem;" data-table-search="audit-table">
             <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('audit-table', 'security_audit_logs.csv')">📥 Export CSV</button>
@@ -24,6 +58,7 @@
                     <th>Affected Table</th>
                     <th>Record ID</th>
                     <th>Description</th>
+                    <th>IP</th>
                     <th>Timestamp</th>
                 </tr>
             </thead>
@@ -32,7 +67,7 @@
                 <tr>
                     <td>#{{ l.log_id }}</td>
                     <td>
-                        <span class="badge {% if l.action == 'INSERT' %}badge-success{% elif l.action == 'UPDATE' %}badge-primary{% elif l.action == 'LOGIN' %}badge-secondary{% elif l.action == 'DELETE' %}badge-danger{% else %}badge-warning{% endif %}">
+                        <span class="badge {% if l.action in ['INSERT', 'APPROVE'] %}badge-success{% elif l.action == 'UPDATE' %}badge-primary{% elif l.action in ['DELETE', 'REJECT', 'LOGIN_FAILED'] %}badge-danger{% else %}badge-secondary{% endif %}">
                             {{ l.action }}
                         </span>
                     </td>
@@ -44,11 +79,12 @@
                     <td><code>{{ l.table_name }}</code></td>
                     <td>#{{ l.record_id }}</td>
                     <td style="font-size: 0.85rem;">{{ l.description }}</td>
+                    <td style="font-size: 0.78rem; color: var(--text-muted);">{{ l.ip_address or '127.0.0.1' }}</td>
                     <td style="color: var(--text-muted); font-size: 0.78rem; white-space: nowrap;">{{ l.timestamp }}</td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">No audit events recorded.</td>
+                    <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 24px;">No audit events recorded.</td>
                 </tr>
                 {% endfor %}
             </tbody>
