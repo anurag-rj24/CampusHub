@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance Monitoring | CampusHub{% endblock %}
+{% block page_title %}✅ Campus-Wide Attendance Monitoring & Risk Alerts{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">📊</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Campus Average</span>
+            <span class="kpi-value">{{ overall_pct }}%</span>
+            <span class="kpi-meta">Policy Threshold: {{ threshold|int }}%</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">🗓️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Sessions Conducted</span>
+            <span class="kpi-value">{{ total_sessions }}</span>
+            <span class="kpi-meta">Logged Lecture & Lab Sessions</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #ef4444; --icon-bg: rgba(239, 68, 68, 0.15); --icon-color: #ef4444;">
+        <div class="kpi-icon-wrap">⚠️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Low Attendance Risk</span>
+            <span class="kpi-value">{{ low_count }}</span>
+            <span class="kpi-meta">Students Below {{ threshold|int }}%</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">🛡️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Exam Eligible</span>
+            <span class="kpi-value">{{ compliant_count }}</span>
+            <span class="kpi-meta">Meeting Attendance Requirement</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('admin_attendance') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Department</label>
+            <select name="department_id" class="form-control">
+                <option value="">All Departments</option>
+                {% for d in departments %}
+                <option value="{{ d.department_id }}" {% if dept_filter == d.department_id|string %}selected{% endif %}>{{ d.department_code }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 120px; margin-bottom: 0;">
+            <label class="form-label">Semester</label>
+            <select name="semester" class="form-control">
+                <option value="">All</option>
+                {% for sem in [1,2,3,4,5,6,7,8] %}
+                <option value="{{ sem }}" {% if sem_filter == sem|string %}selected{% endif %}>Sem {{ sem }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1.5; min-width: 180px; margin-bottom: 0;">
+            <label class="form-label">Subject</label>
+            <select name="subject_id" class="form-control">
+                <option value="">All Subjects</option>
+                {% for s in subjects %}
+                <option value="{{ s.subject_id }}" {% if subject_filter == s.subject_id|string %}selected{% endif %}>{{ s.subject_code }} — {{ s.subject_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1.3; min-width: 160px; margin-bottom: 0;">
+            <label class="form-label">Faculty</label>
+            <select name="faculty_id" class="form-control">
+                <option value="">All Faculty</option>
+                {% for f in faculties %}
+                <option value="{{ f.faculty_id }}" {% if faculty_filter == f.faculty_id|string %}selected{% endif %}>{{ f.first_name }} {{ f.last_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Compliance Filter</label>
+            <select name="risk_only" class="form-control">
+                <option value="">All Students</option>
+                <option value="1" {% if risk_only == '1' %}selected{% endif %}>Low Attendance Only (&lt;{{ threshold|int }}%)</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Apply Filters</button>
+        <a href="{{ url_for('admin_attendance') }}" class="btn btn-secondary">Reset</a>
+    </form>
+</div>
+
+<div class="glass-card" style="margin-bottom: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">🎓 Student Attendance Compliance ({{ student_records|length }})</h3>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="Search student or PRN..." class="form-control" style="width: 210px; padding: 6px 12px; font-size: 0.85rem;" data-table-search="stu-att-table">
+            <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('stu-att-table', 'student_attendance_monitoring.csv')">📥 Export CSV</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="stu-att-table">
+            <thead>
+                <tr>
+                    <th>PRN</th>
+                    <th>Student</th>
+                    <th>Dept & Sem</th>
+                    <th>Present / Total</th>
+                    <th>Attendance %</th>
+                    <th>Compliance Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for st in student_records %}
+                <tr>
+                    <td><strong style="color: var(--primary);">{{ st.enrollment_number or ('STU-' ~ st.student_id) }}</strong></td>
+                    <td>
+                        <strong>{{ st.first_name }} {{ st.last_name }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">{{ st.email }}</span>
+                    </td>
+                    <td><span class="badge badge-primary">{{ st.department_code }}</span> Sem {{ st.semester }}</td>
+                    <td><strong>{{ st.present_count or 0 }}</strong> / {{ st.total_sessions or 0 }}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <strong>{{ st.pct }}%</strong>
+                            <div class="progress-bar-wrap" style="width: 85px; height: 6px; margin: 0;">
+                                <div class="progress-bar-fill {% if not st.is_low %}success{% else %}danger{% endif %}" style="width: {{ st.pct }}%;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if (st.total_sessions or 0) == 0 %}
+                            <span class="badge badge-secondary">NO DATA</span>
+                        {% elif st.is_low %}
+                            <span class="badge badge-danger">⚠️ SHORTAGE (&lt;{{ threshold|int }}%)</span>
+                        {% else %}
+                            <span class="badge badge-success">✅ ELIGIBLE</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 24px;">No attendance records match the current filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">📚 Subject & Faculty Attendance Breakdown</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('sub-att-table', 'subject_attendance_summary.csv')">📥 Export CSV</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="sub-att-table">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Dept / Sem</th>
+                    <th>Faculty</th>
+                    <th>Sessions</th>
+                    <th>Marked</th>
+                    <th>Avg Attendance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ss in subject_summary %}
+                <tr>
+                    <td><strong>{{ ss.subject_code }}</strong> — {{ ss.subject_name }}</td>
+                    <td><span class="badge badge-primary">{{ ss.department_code }}</span> Sem {{ ss.semester }}</td>
+                    <td>{{ ss.faculty_name or 'Unassigned' }}</td>
+                    <td>{{ ss.session_count }}</td>
+                    <td>{{ ss.present_count or 0 }} / {{ ss.marked_count or 0 }}</td>
+                    <td>
+                        <span class="badge {% if ss.pct >= threshold %}badge-success{% elif (ss.marked_count or 0) == 0 %}badge-secondary{% else %}badge-warning{% endif %}">
+                            {{ ss.pct }}%
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
