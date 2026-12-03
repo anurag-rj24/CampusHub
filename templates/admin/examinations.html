@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Examination Management | CampusHub{% endblock %}
+{% block page_title %}🎯 Examination Schedules, Marks Monitoring & Result Publishing{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">🗓️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Scheduled Exams</span>
+            <span class="kpi-value">{{ exams|length }}</span>
+            <span class="kpi-meta">Mid-Term, End-Term & Practicals</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">📝</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Marks Records</span>
+            <span class="kpi-value">{{ m_stat.total_marks_rows or 0 }}</span>
+            <span class="kpi-meta">Submitted Assessments</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">📊</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Campus Avg Score</span>
+            <span class="kpi-value">{{ m_stat.overall_avg or 0 }}%</span>
+            <span class="kpi-meta">Across Evaluated Subjects</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">📢</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Published Records</span>
+            <span class="kpi-value">{{ m_stat.published_rows or 0 }}</span>
+            <span class="kpi-meta">Visible to Students</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('admin_examinations') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+            <label class="form-label">Exam Session Type</label>
+            <select name="exam_type" class="form-control">
+                <option value="">All Exam Sessions</option>
+                {% for et in ['MID_TERM', 'END_TERM', 'PRACTICAL_VIVA'] %}
+                <option value="{{ et }}" {% if exam_type_filter == et %}selected{% endif %}>{{ et.replace('_', ' ') }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter Schedule</button>
+        <a href="{{ url_for('admin_examinations') }}" class="btn btn-secondary">Reset</a>
+        <button type="button" class="btn btn-success" onclick="openModal('scheduleExamModal')">➕ Schedule Exam Session</button>
+    </form>
+</div>
+
+<div class="glass-card" style="margin-bottom: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">📋 Marks Submission & Result Publishing Control</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('marks-monitor-table', 'exam_marks_monitoring.csv')">📥 Export CSV</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="marks-monitor-table">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Dept & Sem</th>
+                    <th>Submissions</th>
+                    <th>Avg Total</th>
+                    <th>Result Status</th>
+                    <th class="no-export">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mm in marks_monitor %}
+                <tr>
+                    <td><strong>{{ mm.subject_code }}</strong> — {{ mm.subject_name }}</td>
+                    <td><span class="badge badge-primary">{{ mm.department_code }}</span> Sem {{ mm.semester }}</td>
+                    <td><strong>{{ mm.submitted_count }}</strong> / {{ mm.eligible_students }} Students</td>
+                    <td><strong>{{ mm.avg_score if mm.avg_score is not none else '-' }}</strong></td>
+                    <td>
+                        {% if mm.submitted_count == 0 %}
+                            <span class="badge badge-warning">PENDING SUBMISSION</span>
+                        {% elif mm.is_published %}
+                            <span class="badge badge-success">PUBLISHED</span>
+                        {% else %}
+                            <span class="badge badge-secondary">DRAFT / HELD</span>
+                        {% endif %}
+                    </td>
+                    <td class="no-export">
+                        {% if mm.submitted_count > 0 %}
+                        <form method="POST" action="{{ url_for('admin_examinations_publish', subject_id=mm.subject_id) }}" style="margin:0;">
+                            <input type="hidden" name="publish" value="{{ 0 if mm.is_published else 1 }}">
+                            <button type="submit" class="btn btn-sm {% if mm.is_published %}btn-secondary{% else %}btn-success{% endif %}">
+                                {% if mm.is_published %}Hold Results{% else %}Publish Results{% endif %}
+                            </button>
+                        </form>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.78rem;">Awaiting Faculty</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">🗓️ Official Examination Timetable ({{ exams|length }})</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Exam Type</th>
+                    <th>Subject</th>
+                    <th>Date & Time</th>
+                    <th>Hall / Room</th>
+                    <th>Max Marks</th>
+                    <th>Syllabus Scope</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ex in exams %}
+                <tr>
+                    <td><span class="badge {% if ex.exam_type == 'END_TERM' %}badge-danger{% elif ex.exam_type == 'MID_TERM' %}badge-warning{% else %}badge-primary{% endif %}">{{ ex.exam_type.replace('_', ' ') }}</span></td>
+                    <td><strong>{{ ex.subject_code }}</strong> — {{ ex.subject_name }} <span style="font-size: 0.75rem; color: var(--text-muted);">({{ ex.department_code }} Sem {{ ex.semester }})</span></td>
+                    <td><strong>{{ ex.exam_date }}</strong><br><span style="font-size: 0.78rem; color: var(--text-secondary);">{{ ex.start_time }} – {{ ex.end_time }}</span></td>
+                    <td><code>{{ ex.room_no }}</code></td>
+                    <td><strong>{{ ex.max_marks }}</strong></td>
+                    <td style="font-size: 0.82rem; color: var(--text-secondary);">{{ ex.syllabus_scope }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 24px;">No exam sessions scheduled.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="scheduleExamModal">
+    <div class="modal-box" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3 style="margin:0;">➕ Schedule New Exam Session</h3>
+            <button type="button" class="modal-close" onclick="closeModal('scheduleExamModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin_examinations') }}">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Subject *</label>
+                    <select name="subject_id" class="form-control" required>
+                        {% for s in subjects %}
+                        <option value="{{ s.subject_id }}">{{ s.subject_code }} — {{ s.subject_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Exam Type</label>
+                    <select name="exam_type" class="form-control">
+                        <option value="MID_TERM">MID TERM</option>
+                        <option value="END_TERM">END TERM</option>
+                        <option value="PRACTICAL_VIVA">PRACTICAL VIVA</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Exam Date *</label>
+                    <input type="date" name="exam_date" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Max Marks</label>
+                    <input type="number" name="max_marks" value="100" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Start Time</label>
+                    <input type="time" name="start_time" value="09:30" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">End Time</label>
+                    <input type="time" name="end_time" value="12:30" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Exam Hall / Room</label>
+                <input type="text" name="room_no" value="Auditorium Block A" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Syllabus Scope</label>
+                <input type="text" name="syllabus_scope" value="Comprehensive Syllabus (Units 1-5)" class="form-control">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('scheduleExamModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Schedule Exam</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
