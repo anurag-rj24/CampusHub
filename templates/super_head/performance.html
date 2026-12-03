@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Institutional Performance | CampusHub{% endblock %}
+{% block page_title %}📈 Institution-Wide Academic, Placement & Growth Performance{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">🎓</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Student Strength</span>
+            <span class="kpi-value">{{ student_strength.active_cnt or 0 }} / {{ student_strength.total or 0 }}</span>
+            <span class="kpi-meta">{{ student_strength.grad_cnt or 0 }} Graduated • {{ student_strength.other_cnt or 0 }} Inactive</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">👨‍🏫</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Faculty Strength</span>
+            <span class="kpi-value">{{ faculty_strength.active_cnt or 0 }} / {{ faculty_strength.total or 0 }}</span>
+            <span class="kpi-meta">{{ faculty_strength.full_time_cnt or 0 }} Full-Time Appointments</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">💼</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Placement Offers</span>
+            <span class="kpi-value">{{ placement_metrics.selected_cnt or 0 }}</span>
+            <span class="kpi-meta">{{ placement_metrics.shortlisted_cnt or 0 }} Shortlisted • {{ placement_metrics.total_applications or 0 }} Applicants</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">🚀</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Highest / Avg CTC</span>
+            <span class="kpi-value">{{ placement_metrics.max_lpa or 0 }} LPA</span>
+            <span class="kpi-meta">Avg Package: {{ placement_metrics.avg_lpa or 0 }} LPA</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top: 24px;">
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">📊 Subject Attendance & Examination Trends</h3>
+        </div>
+        <div style="height: 270px;">
+            <canvas id="subjectTrendChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">📈 Year-Wise Institutional Intake & Hiring Growth</h3>
+        </div>
+        <div style="height: 270px;">
+            <canvas id="yearlyGrowthChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">🏛️ Department-Wise Performance Comparison</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('perf-dept-table', 'institutional_dept_performance.csv')">📥 Export CSV</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="perf-dept-table">
+            <thead>
+                <tr>
+                    <th>Department</th>
+                    <th>Active Students</th>
+                    <th>Active Faculty</th>
+                    <th>S:F Ratio</th>
+                    <th>Attendance %</th>
+                    <th>Avg Exam Marks</th>
+                    <th>Selected Placements</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dc in dept_comparison %}
+                {% set ratio = (dc.student_count / dc.faculty_count)|round(1) if dc.faculty_count > 0 else 'N/A' %}
+                <tr>
+                    <td><span class="badge badge-primary">{{ dc.department_code }}</span> <strong>{{ dc.department_name }}</strong></td>
+                    <td>{{ dc.student_count }}</td>
+                    <td>{{ dc.faculty_count }}</td>
+                    <td><strong>{{ ratio }}:1</strong></td>
+                    <td><span class="badge {% if dc.attendance_pct >= 75 %}badge-success{% else %}badge-danger{% endif %}">{{ dc.attendance_pct }}%</span></td>
+                    <td><strong>{{ dc.avg_marks }} / 100</strong></td>
+                    <td><span class="badge badge-success">{{ dc.placed_count }} Placed</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">💼 Placement Drive Conversion Summary</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Company</th>
+                    <th>Drive Role</th>
+                    <th>Package</th>
+                    <th>Drive Date</th>
+                    <th>Applicants</th>
+                    <th>Offers Selected</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for db in drive_breakdown %}
+                <tr>
+                    <td><strong>{{ db.company_name }}</strong></td>
+                    <td>{{ db.drive_title }}</td>
+                    <td><strong>₹{{ db.package_in_lpa }} LPA</strong></td>
+                    <td>{{ db.drive_date }}</td>
+                    <td>{{ db.applicants }}</td>
+                    <td><span class="badge badge-success">{{ db.selected_cnt or 0 }}</span></td>
+                    <td><span class="badge badge-primary">{{ db.drive_status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const stCtx = document.getElementById('subjectTrendChart');
+if (stCtx) {
+    new Chart(stCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ subject_trends | map(attribute='subject_code') | list | tojson }},
+            datasets: [
+                {
+                    label: 'Attendance %',
+                    data: {{ subject_trends | map(attribute='attendance_pct') | list | tojson }},
+                    backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                    borderRadius: 6
+                },
+                {
+                    label: 'Avg Marks',
+                    data: {{ subject_trends | map(attribute='avg_score') | list | tojson }},
+                    backgroundColor: 'rgba(99, 102, 241, 0.75)',
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+}
+
+const ygCtx = document.getElementById('yearlyGrowthChart');
+if (ygCtx) {
+    new Chart(ygCtx, {
+        type: 'line',
+        data: {
+            labels: {{ yearly_growth | map(attribute='adm_year') | list | tojson }},
+            datasets: [
+                {
+                    label: 'Student Intake',
+                    data: {{ yearly_growth | map(attribute='student_intake') | list | tojson }},
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.15)',
+                    fill: true,
+                    tension: 0.35
+                },
+                {
+                    label: 'Faculty Hired',
+                    data: {{ yearly_growth | map(attribute='faculty_hires') | list | tojson }},
+                    borderColor: '#06b6d4',
+                    backgroundColor: 'rgba(6, 182, 212, 0.15)',
+                    fill: true,
+                    tension: 0.35
+                }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+}
+</script>
+{% endblock %}
