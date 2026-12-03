@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Leave & Approvals | CampusHub{% endblock %}
+{% block page_title %}📬 Centralized Leave Applications & Approval Desk{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">📬</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Applications</span>
+            <span class="kpi-value">{{ summary.total or 0 }}</span>
+            <span class="kpi-meta">Students & Faculty</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #f59e0b; --icon-bg: rgba(245, 158, 11, 0.15); --icon-color: #f59e0b;">
+        <div class="kpi-icon-wrap">⏳</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Pending Approval</span>
+            <span class="kpi-value">{{ summary.pending_cnt or 0 }}</span>
+            <span class="kpi-meta">Initial & Processing Queue</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Approved</span>
+            <span class="kpi-value">{{ summary.approved_cnt or 0 }}</span>
+            <span class="kpi-meta">Sanctioned Leaves</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #ef4444; --icon-bg: rgba(239, 68, 68, 0.15); --icon-color: #ef4444;">
+        <div class="kpi-icon-wrap">❌</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Rejected</span>
+            <span class="kpi-value">{{ summary.rejected_cnt or 0 }}</span>
+            <span class="kpi-meta">Declined Applications</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('admin_leaves') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Applicant Role</label>
+            <select name="role" class="form-control">
+                <option value="">All Roles</option>
+                <option value="STUDENT" {% if role_filter == 'STUDENT' %}selected{% endif %}>Students</option>
+                <option value="FACULTY" {% if role_filter == 'FACULTY' %}selected{% endif %}>Faculty</option>
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 160px; margin-bottom: 0;">
+            <label class="form-label">Approval Status</label>
+            <select name="status" class="form-control">
+                <option value="">All Statuses</option>
+                {% for st in ['INITIAL_STAGE', 'PROCESSING', 'APPROVED', 'REJECTED'] %}
+                <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st.replace('_', ' ') }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Leave Type</label>
+            <select name="leave_type" class="form-control">
+                <option value="">All Types</option>
+                {% for lt in ['CASUAL', 'MEDICAL', 'ACADEMIC', 'OTHER'] %}
+                <option value="{{ lt }}" {% if type_filter == lt %}selected{% endif %}>{{ lt }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('admin_leaves') }}" class="btn btn-secondary">Reset</a>
+    </form>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">📋 Leave Approval Queue ({{ leaves|length }})</h3>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="Search applicant or reason..." class="form-control" style="width: 220px; padding: 6px 12px; font-size: 0.85rem;" data-table-search="leaves-table">
+            <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('leaves-table', 'leave_approvals.csv')">📥 Export CSV</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="leaves-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Applicant</th>
+                    <th>Type & Dates</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Reviewer Notes</th>
+                    <th class="no-export">Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in leaves %}
+                <tr>
+                    <td>#{{ l.request_id }}</td>
+                    <td>
+                        <strong>{{ l.first_name }} {{ l.last_name }}</strong><br>
+                        <span class="badge {% if l.role == 'FACULTY' %}badge-secondary{% else %}badge-primary{% endif %}" style="font-size: 0.7rem;">{{ l.role }}</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">{{ l.department_code }}</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-primary">{{ l.leave_type }}</span><br>
+                        <span style="font-size: 0.8rem;">{{ l.from_date }} → {{ l.to_date }}</span><br>
+                        <span style="font-size: 0.74rem; color: var(--text-muted);">{{ l.total_days }} day(s)</span>
+                    </td>
+                    <td style="max-width: 240px; font-size: 0.84rem;">{{ l.reason }}</td>
+                    <td>
+                        <span class="badge {% if l.curr_status == 'APPROVED' %}badge-success{% elif l.curr_status == 'REJECTED' %}badge-danger{% elif l.curr_status == 'PROCESSING' %}badge-primary{% else %}badge-warning{% endif %}">
+                            {{ l.curr_status.replace('_', ' ') }}
+                        </span>
+                    </td>
+                    <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                        {{ l.reviewer_comment or 'Awaiting review' }}
+                        {% if l.reviewer_name %}<br><span style="color: var(--text-muted); font-size: 0.72rem;">By {{ l.reviewer_name }}</span>{% endif %}
+                    </td>
+                    <td class="no-export">
+                        <button type="button" class="btn btn-primary btn-sm"
+                            onclick="openReviewLeave({{ l.request_id }}, '{{ (l.first_name ~ ' ' ~ l.last_name)|replace("'", "\\'") }}', '{{ l.leave_type }}', '{{ l.from_date }} to {{ l.to_date }}', '{{ l.curr_status }}', '{{ (l.reviewer_comment or '')|replace("'", "\\'") }}')">
+                            Review
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="text-align:center; color: var(--text-muted); padding: 24px;">No leave requests found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="reviewLeaveModal">
+    <div class="modal-box" style="max-width: 520px;">
+        <div class="modal-header">
+            <h3 style="margin:0;" id="revLeaveTitle">Review Leave Application</h3>
+            <button type="button" class="modal-close" onclick="closeModal('reviewLeaveModal')">&times;</button>
+        </div>
+        <p id="revLeaveMeta" style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 16px;"></p>
+        <form id="reviewLeaveForm" method="POST" action="">
+            <div class="form-group">
+                <label class="form-label">Decision</label>
+                <select name="decision" id="revLeaveDecision" class="form-control">
+                    <option value="APPROVED">✅ APPROVE LEAVE</option>
+                    <option value="PROCESSING">⏳ MARK IN PROCESSING</option>
+                    <option value="REJECTED">❌ REJECT LEAVE</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Official Reviewer Comment</label>
+                <textarea name="reviewer_comment" id="revLeaveComment" rows="3" class="form-control" placeholder="Add approval conditions or rejection reason..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('reviewLeaveModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit Decision</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openReviewLeave(id, name, ltype, dates, currStatus, comment) {
+    document.getElementById('revLeaveTitle').textContent = `📬 Leave #${id} — ${name}`;
+    document.getElementById('revLeaveMeta').textContent = `Type: ${ltype} • Duration: ${dates}`;
+    document.getElementById('reviewLeaveForm').action = `/admin/leaves/review/${id}`;
+    document.getElementById('revLeaveDecision').value = (currStatus === 'APPROVED' || currStatus === 'REJECTED') ? currStatus : 'APPROVED';
+    document.getElementById('revLeaveComment').value = comment;
+    openModal('reviewLeaveModal');
+}
+</script>
+{% endblock %}
