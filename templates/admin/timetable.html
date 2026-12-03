@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block title %}Timetable Management | CampusHub{% endblock %}
+{% block page_title %}📆 Institutional Timetable & Classroom Scheduling{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">📆</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Scheduled Slots</span>
+            <span class="kpi-value">{{ summary.total_slots }}</span>
+            <span class="kpi-meta">Weekly Timetable Entries</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">🏫</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Active Rooms / Labs</span>
+            <span class="kpi-value">{{ summary.rooms_count }}</span>
+            <span class="kpi-meta">Allocated Lecture Halls</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">👨‍🏫</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Faculty Scheduled</span>
+            <span class="kpi-value">{{ summary.faculty_count }}</span>
+            <span class="kpi-meta">Teaching Assignments</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">📚</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Semesters Covered</span>
+            <span class="kpi-value">{{ summary.semesters_count }}</span>
+            <span class="kpi-meta">Active Batch Schedules</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('admin_timetable') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 160px; margin-bottom: 0;">
+            <label class="form-label">Department</label>
+            <select name="department_id" class="form-control">
+                <option value="">All Departments</option>
+                {% for d in departments %}
+                <option value="{{ d.department_id }}" {% if dept_filter == d.department_id|string %}selected{% endif %}>{{ d.department_code }} — {{ d.department_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 120px; margin-bottom: 0;">
+            <label class="form-label">Semester</label>
+            <select name="semester" class="form-control">
+                <option value="">All</option>
+                {% for sem in [1,2,3,4,5,6,7,8] %}
+                <option value="{{ sem }}" {% if sem_filter == sem|string %}selected{% endif %}>Sem {{ sem }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 140px; margin-bottom: 0;">
+            <label class="form-label">Day of Week</label>
+            <select name="day_of_week" class="form-control">
+                <option value="">All Days</option>
+                {% for day in ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'] %}
+                <option value="{{ day }}" {% if day_filter == day %}selected{% endif %}>{{ day }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('admin_timetable') }}" class="btn btn-secondary">Reset</a>
+        <button type="button" class="btn btn-success" onclick="openModal('addSlotModal')">➕ Add Lecture Slot</button>
+    </form>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">🗓️ Master Class & Lab Timetable ({{ slots|length }} Slots)</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('timetable-table', 'master_timetable.csv')">📥 Export CSV</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="timetable-table">
+            <thead>
+                <tr>
+                    <th>Day</th>
+                    <th>Time Slot</th>
+                    <th>Dept & Sem</th>
+                    <th>Subject</th>
+                    <th>Faculty</th>
+                    <th>Classroom</th>
+                    <th>Type</th>
+                    <th class="no-export">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sl in slots %}
+                <tr>
+                    <td><strong>{{ sl.day_of_week }}</strong></td>
+                    <td style="white-space: nowrap;">{{ sl.start_time }} – {{ sl.end_time }}</td>
+                    <td><span class="badge badge-primary">{{ sl.department_code }}</span> Sem {{ sl.semester }}</td>
+                    <td><strong>{{ sl.subject_code }}</strong> — {{ sl.subject_name }}</td>
+                    <td>{{ sl.faculty_name }}</td>
+                    <td><code>{{ sl.room_no }}</code></td>
+                    <td><span class="badge {% if sl.session_type == 'LAB' %}badge-warning{% else %}badge-secondary{% endif %}">{{ sl.session_type }}</span></td>
+                    <td class="no-export">
+                        <form method="POST" action="{{ url_for('admin_timetable_delete', tt_id=sl.timetable_id) }}" style="margin:0;">
+                            <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" style="text-align:center; color: var(--text-muted); padding: 24px;">No timetable slots match your filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="addSlotModal">
+    <div class="modal-box" style="max-width: 620px;">
+        <div class="modal-header">
+            <h3 style="margin:0;">➕ Schedule New Timetable Slot</h3>
+            <button type="button" class="modal-close" onclick="closeModal('addSlotModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin_timetable') }}">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select name="department_id" class="form-control" required>
+                        {% for d in departments %}
+                        <option value="{{ d.department_id }}">{{ d.department_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Semester</label>
+                    <input type="number" name="semester" min="1" max="8" value="3" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Day of Week</label>
+                    <select name="day_of_week" class="form-control" required>
+                        {% for day in ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'] %}
+                        <option value="{{ day }}">{{ day }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Session Type</label>
+                    <select name="session_type" class="form-control">
+                        <option value="LECTURE">LECTURE</option>
+                        <option value="LAB">LAB</option>
+                        <option value="TUTORIAL">TUTORIAL</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Start Time</label>
+                    <input type="time" name="start_time" value="09:00" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">End Time</label>
+                    <input type="time" name="end_time" value="10:00" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Subject</label>
+                    <select name="subject_id" class="form-control" required>
+                        {% for s in subjects %}
+                        <option value="{{ s.subject_id }}">{{ s.subject_code }} — {{ s.subject_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Faculty Member</label>
+                    <select name="faculty_id" class="form-control" required>
+                        {% for f in faculties %}
+                        <option value="{{ f.faculty_id }}">{{ f.first_name }} {{ f.last_name }} ({{ f.department_code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Classroom / Lab No.</label>
+                <input type="text" name="room_no" value="Room 301" class="form-control" required>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addSlotModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Timetable Slot</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
