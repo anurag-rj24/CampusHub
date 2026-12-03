@@ -695,6 +695,7 @@ def init_database():
     expand_db()
 
     seed_admin_extensions(h)
+    seed_super_head_extensions(h)
     print("[+] All database tables and demo credentials are fully initialized!")
 
 
@@ -941,6 +942,328 @@ def seed_admin_extensions(password_hash):
                 INSERT INTO audit_log (user_id, action, table_name, record_id, description, ip_address)
                 VALUES (%s, %s, %s, %s, %s, '127.0.0.1')
             """, (u["user_id"], act, tbl, idx + 1, desc))
+        conn.commit()
+
+    cur.close()
+    conn.close()
+
+
+def seed_super_head_extensions(password_hash):
+    conn = create_connection()
+    cur = conn.cursor(dictionary=True)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS executive_approval (
+            approval_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            request_type ENUM('BUDGET_PROPOSAL', 'DEPARTMENT_EXPANSION', 'POLICY_SIGN_OFF', 'EXCEPTIONAL_LEAVE', 'INFRASTRUCTURE_CAPEX') NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            description TEXT NOT NULL,
+            department_id INT DEFAULT NULL,
+            requested_by BIGINT NOT NULL,
+            requested_amount DECIMAL(14,2) DEFAULT NULL,
+            priority ENUM('URGENT', 'HIGH', 'NORMAL') DEFAULT 'NORMAL',
+            status ENUM('PENDING', 'APPROVED', 'REJECTED') DEFAULT 'PENDING',
+            reviewed_by BIGINT DEFAULT NULL,
+            decision_notes TEXT DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            reviewed_at TIMESTAMP NULL DEFAULT NULL,
+            FOREIGN KEY (department_id) REFERENCES department(department_id) ON DELETE SET NULL,
+            FOREIGN KEY (requested_by) REFERENCES users(user_id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS department_budget (
+            budget_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            department_id INT NOT NULL,
+            financial_year VARCHAR(20) NOT NULL,
+            allocated_amount DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            status ENUM('PROPOSED', 'APPROVED', 'ACTIVE') DEFAULT 'APPROVED',
+            notes VARCHAR(255) DEFAULT NULL,
+            approved_by BIGINT DEFAULT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_dept_fy (department_id, financial_year),
+            FOREIGN KEY (department_id) REFERENCES department(department_id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS institutional_expense (
+            expense_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            department_id INT DEFAULT NULL,
+            category ENUM('INFRASTRUCTURE', 'LAB_EQUIPMENT', 'RESEARCH_GRANT', 'UTILITIES', 'ACADEMIC_EVENTS', 'SCHOLARSHIPS') NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            amount DECIMAL(14,2) NOT NULL,
+            expense_date DATE NOT NULL,
+            financial_year VARCHAR(20) NOT NULL DEFAULT '2026-27',
+            status ENUM('PENDING', 'APPROVED', 'PAID') DEFAULT 'PAID',
+            approved_by BIGINT DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (department_id) REFERENCES department(department_id) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS strategic_goal (
+            goal_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            department_id INT DEFAULT NULL,
+            title VARCHAR(255) NOT NULL,
+            category ENUM('ACADEMIC_EXCELLENCE', 'RESEARCH_INNOVATION', 'INFRASTRUCTURE', 'PLACEMENT_OUTCOME', 'DIGITAL_CAMPUS') NOT NULL,
+            target_metric VARCHAR(200) NOT NULL,
+            progress_pct INT DEFAULT 0,
+            target_date DATE NOT NULL,
+            owner_name VARCHAR(150) NOT NULL,
+            status ENUM('ON_TRACK', 'AT_RISK', 'COMPLETED', 'PLANNED') DEFAULT 'ON_TRACK',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (department_id) REFERENCES department(department_id) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS institutional_policy (
+            policy_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            policy_code VARCHAR(40) NOT NULL UNIQUE,
+            title VARCHAR(255) NOT NULL,
+            category ENUM('ACADEMIC', 'GOVERNANCE', 'IT_SECURITY', 'FINANCE', 'HR_COMPLIANCE') NOT NULL,
+            version VARCHAR(20) NOT NULL DEFAULT 'v1.0',
+            effective_date DATE NOT NULL,
+            review_due_date DATE NOT NULL,
+            summary TEXT NOT NULL,
+            status ENUM('ACTIVE', 'UNDER_REVIEW', 'DRAFT') DEFAULT 'ACTIVE',
+            acknowledgement_count INT DEFAULT 0,
+            published_by BIGINT DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS accreditation_record (
+            record_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            body_name ENUM('NAAC', 'NBA', 'NIRF', 'ISO_21001') NOT NULL,
+            criterion_title VARCHAR(255) NOT NULL,
+            department_id INT DEFAULT NULL,
+            target_grade VARCHAR(50) NOT NULL,
+            current_score VARCHAR(50) NOT NULL,
+            readiness_pct INT DEFAULT 75,
+            deadline_date DATE NOT NULL,
+            compliance_status ENUM('COMPLIANT', 'IN_PROGRESS', 'ACTION_REQUIRED') DEFAULT 'IN_PROGRESS',
+            owner_name VARCHAR(150) NOT NULL,
+            notes TEXT DEFAULT NULL,
+            FOREIGN KEY (department_id) REFERENCES department(department_id) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS board_meeting (
+            meeting_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            title VARCHAR(255) NOT NULL,
+            meeting_type ENUM('BOARD_OF_GOVERNORS', 'ACADEMIC_COUNCIL', 'FINANCE_COMMITTEE', 'IQAC_REVIEW') NOT NULL,
+            meeting_date DATE NOT NULL,
+            start_time VARCHAR(30) NOT NULL,
+            venue VARCHAR(150) NOT NULL,
+            agenda TEXT NOT NULL,
+            minutes_summary TEXT DEFAULT NULL,
+            action_items TEXT DEFAULT NULL,
+            status ENUM('SCHEDULED', 'COMPLETED', 'CANCELLED') DEFAULT 'SCHEDULED',
+            chaired_by VARCHAR(150) DEFAULT 'Dr. Rajesh Verma'
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS security_event (
+            event_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            event_type ENUM('FAILED_LOGIN', 'SUSPICIOUS_LOGIN', 'PERMISSION_REVIEW', 'ACCOUNT_LOCK', 'POLICY_ALERT') NOT NULL,
+            target_email VARCHAR(150) DEFAULT NULL,
+            user_id BIGINT DEFAULT NULL,
+            severity ENUM('LOW', 'MEDIUM', 'HIGH', 'CRITICAL') DEFAULT 'MEDIUM',
+            ip_address VARCHAR(50) DEFAULT '127.0.0.1',
+            details TEXT NOT NULL,
+            resolved BOOLEAN DEFAULT FALSE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """)
+    conn.commit()
+
+    cur.execute("SELECT department_id, department_code FROM department ORDER BY department_id")
+    dept_map = {d["department_code"]: d["department_id"] for d in cur.fetchall()}
+    cse_id = dept_map.get("CSE", 1)
+    it_id = dept_map.get("IT", cse_id)
+    ece_id = dept_map.get("ECE", cse_id)
+
+    cur.execute("SELECT user_id FROM users WHERE role = 'SUPER_HEAD' LIMIT 1")
+    sh = cur.fetchone()
+    sh_uid = sh["user_id"] if sh else 1
+    cur.execute("SELECT user_id FROM users WHERE role = 'ADMIN' LIMIT 1")
+    adm = cur.fetchone()
+    adm_uid = adm["user_id"] if adm else 1
+
+    cur.execute("SELECT student_id FROM student ORDER BY student_id")
+    all_students = cur.fetchall()
+    for idx, stu in enumerate(all_students):
+        sid = stu["student_id"]
+        cur.execute("SELECT COUNT(*) AS c FROM student_fee WHERE student_id = %s", (sid,))
+        if cur.fetchone()["c"] == 0:
+            if idx % 3 == 0:
+                rows = [
+                    (sid, 3, "2026-27", 68000.0, 4000.0, 1500.0, 73500.0, 73500.0, 0.0, "PAID", "2026-07-18", f"TXN-UPI-26{sid}01", "UPI", f"RCP-2026-S3-{100+sid}"),
+                ]
+            elif idx % 3 == 1:
+                rows = [
+                    (sid, 3, "2026-27", 68000.0, 4000.0, 1500.0, 73500.0, 45000.0, 28500.0, "PARTIAL", "2026-08-02", f"TXN-NET-26{sid}02", "NET_BANKING", f"RCP-2026-S3-{200+sid}"),
+                ]
+            else:
+                rows = [
+                    (sid, 3, "2026-27", 68000.0, 4000.0, 1500.0, 73500.0, 0.0, 73500.0, "DUE", None, None, None, None),
+                ]
+            cur.executemany("""
+                INSERT INTO student_fee (student_id, semester, academic_year, tuition_fee, exam_fee, library_fee, total_amount, paid_amount, due_amount, status, payment_date, transaction_ref, payment_mode, receipt_no)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """, rows)
+    conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM drive")
+    if cur.fetchone()["c"] <= 1:
+        cur.execute("SELECT company_id, company_name FROM company")
+        comp_rows = cur.fetchall()
+        ms_id = comp_rows[1]["company_id"] if len(comp_rows) > 1 else (comp_rows[0]["company_id"] if comp_rows else 1)
+        cur.execute("""
+            INSERT INTO drive (company_id, drive_title, drive_date, job_role, job_location, package_in_lpa, role_description, minimum_cgpa, minimum_10th_percentage, minimum_12th_percentage, maximum_backlogs, eligible_degree, eligible_branch, application_deadline, created_by, drive_status)
+            VALUES (%s, 'Cloud Systems Associate 2027', '2026-12-28', 'Cloud Engineer', 'Hyderabad', 24.00, 'Azure & distributed backend engineering role.', 7.00, 70.00, 70.00, 0, 'B.Tech', 'CSE / IT / ECE', '2026-12-22', %s, 'OPEN')
+        """, (ms_id, adm_uid))
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM student_application")
+    if cur.fetchone()["c"] == 0:
+        cur.execute("SELECT drive_id FROM drive ORDER BY drive_id")
+        drive_ids = [d["drive_id"] for d in cur.fetchall()]
+        if drive_ids and all_students:
+            statuses = ["SELECTED", "SHORTLISTED", "SELECTED", "APPLIED", "SHORTLISTED", "REJECTED"]
+            for idx, stu in enumerate(all_students[:6]):
+                did = drive_ids[idx % len(drive_ids)]
+                st = statuses[idx % len(statuses)]
+                cur.execute("""
+                    INSERT IGNORE INTO student_application (student_id, drive_id, status, remarks)
+                    VALUES (%s, %s, %s, 'Processed in 2026-27 campus placement cycle')
+                """, (stu["student_id"], did, st))
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM department_budget")
+    if cur.fetchone()["c"] == 0:
+        budgets = [
+            (cse_id, "2026-27", 2400000.00, "APPROVED", "AI & Cloud Computing Lab expansion + research grants", sh_uid),
+            (it_id, "2026-27", 1650000.00, "APPROVED", "Cybersecurity range & enterprise networking gear", sh_uid),
+            (ece_id, "2026-27", 1850000.00, "APPROVED", "VLSI Cadence licenses & embedded hardware kits", sh_uid),
+            (cse_id, "2025-26", 2100000.00, "APPROVED", "Prior FY operational budget", sh_uid),
+            (it_id, "2025-26", 1450000.00, "APPROVED", "Prior FY operational budget", sh_uid),
+            (ece_id, "2025-26", 1600000.00, "APPROVED", "Prior FY operational budget", sh_uid),
+        ]
+        cur.executemany("""
+            INSERT INTO department_budget (department_id, financial_year, allocated_amount, status, notes, approved_by)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """, budgets)
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM institutional_expense")
+    if cur.fetchone()["c"] == 0:
+        expenses = [
+            (cse_id, "LAB_EQUIPMENT", "NVIDIA GPU Rack Upgrade for AI Lab-402", 680000.00, "2026-08-14", "2026-27", "PAID", sh_uid),
+            (it_id, "INFRASTRUCTURE", "Campus Fiber Backbone & Wi-Fi 6E Access Points", 420000.00, "2026-09-05", "2026-27", "PAID", sh_uid),
+            (ece_id, "LAB_EQUIPMENT", "FPGA & Mixed-Signal Oscilloscope Procurement", 510000.00, "2026-09-22", "2026-27", "PAID", sh_uid),
+            (cse_id, "RESEARCH_GRANT", "IEEE & ACM Student Research Seed Grants", 195000.00, "2026-10-12", "2026-27", "APPROVED", sh_uid),
+            (None, "SCHOLARSHIPS", "Merit-cum-Means Tuition Waiver Disbursement (Sem 3)", 350000.00, "2026-10-25", "2026-27", "PAID", sh_uid),
+            (None, "UTILITIES", "Campus Solar Grid & HVAC Maintenance Q3", 285000.00, "2026-11-04", "2026-27", "PAID", sh_uid),
+            (cse_id, "LAB_EQUIPMENT", "Prior FY Cloud Lab Servers", 1420000.00, "2026-02-10", "2025-26", "PAID", sh_uid),
+            (it_id, "INFRASTRUCTURE", "Prior FY Security Operations Lab", 980000.00, "2026-01-18", "2025-26", "PAID", sh_uid),
+        ]
+        cur.executemany("""
+            INSERT INTO institutional_expense (department_id, category, title, amount, expense_date, financial_year, status, approved_by)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """, expenses)
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM executive_approval")
+    if cur.fetchone()["c"] == 0:
+        approvals = [
+            ("BUDGET_PROPOSAL", "Supplementary AI Research Cluster Funding (CSE)", "Requesting ₹3.5L additional capex for 4 high-VRAM inference nodes in Lab-402.", cse_id, adm_uid, 350000.00, "HIGH", "PENDING", None, None),
+            ("DEPARTMENT_EXPANSION", "Launch M.Tech Specialization in Cybersecurity (IT)", "Proposal from IT HOD to open a 30-seat postgraduate specialization starting 2027-28.", it_id, adm_uid, 450000.00, "URGENT", "PENDING", None, None),
+            ("POLICY_SIGN_OFF", "Revised Academic Integrity & AI Usage Policy v2.1", "Mandatory syllabus addendum governing generative AI disclosures in capstone projects.", None, adm_uid, 0.00, "NORMAL", "PENDING", None, None),
+            ("INFRASTRUCTURE_CAPEX", "Central Library Digital Archive Modernization", "Approved RFID self-checkout kiosks and IEEE Xplore institutional renewal.", None, adm_uid, 620000.00, "HIGH", "APPROVED", sh_uid, "Approved in Q3 Finance Review."),
+        ]
+        cur.executemany("""
+            INSERT INTO executive_approval (request_type, title, description, department_id, requested_by, requested_amount, priority, status, reviewed_by, decision_notes)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, approvals)
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM strategic_goal")
+    if cur.fetchone()["c"] == 0:
+        goals = [
+            (cse_id, "Achieve 92% Campus Placement Rate for 2027 Batch", "PLACEMENT_OUTCOME", "92% Eligible Students Placed (>=12 LPA Median)", 78, "2027-05-31", "Dr. Priya Nair (HOD CSE)", "ON_TRACK"),
+            (None, "NAAC Cycle-2 A+ Accreditation Readiness", "ACADEMIC_EXCELLENCE", "100% Criterion SSR Documentation & IQAC Audit", 86, "2027-03-15", "Dr. Rajesh Verma (Director)", "ON_TRACK"),
+            (it_id, "Establish Zero-Trust Campus Cloud & SOC Lab", "INFRASTRUCTURE", "40 Workstations + SIEM Telemetry Active", 62, "2027-02-28", "Prof. Rohan Kulkarni (HOD IT)", "ON_TRACK"),
+            (ece_id, "Publish 25+ SCI/Scopus Indexed Papers in Embedded AI", "RESEARCH_INNOVATION", "25 Peer-Reviewed Publications in FY 2026-27", 48, "2027-04-30", "Dr. Meera Deshmukh (HOD ECE)", "AT_RISK"),
+            (None, "100% Paperless Examination & Digital Hall Ticket Rollout", "DIGITAL_CAMPUS", "All Departments Migrated to CampusHub ERP", 100, "2026-11-30", "Vikram Malhotra (Admin)", "COMPLETED"),
+        ]
+        cur.executemany("""
+            INSERT INTO strategic_goal (department_id, title, category, target_metric, progress_pct, target_date, owner_name, status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """, goals)
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM institutional_policy")
+    if cur.fetchone()["c"] == 0:
+        policies = [
+            ("POL-ACAD-01", "Minimum 75% Attendance & Examination Eligibility Mandate", "ACADEMIC", "v3.0", "2026-07-01", "2027-06-30", "Students must maintain at least 75% cumulative attendance per subject to unlock End-Term Hall Tickets.", "ACTIVE", 142, sh_uid),
+            ("POL-SEC-02", "Zero-Trust Password & Role-Based Access Governance", "IT_SECURITY", "v2.2", "2026-08-01", "2027-08-01", "Enforces bcrypt salted hashing, strict role-portal matching, and immutable SQL audit logging.", "ACTIVE", 98, sh_uid),
+            ("POL-FIN-03", "Department Capex Approval & Procurement Thresholds", "FINANCE", "v1.5", "2026-04-01", "2027-03-31", "Capital expenditures exceeding ₹2,00,000 require Super Head executive sign-off.", "ACTIVE", 24, sh_uid),
+            ("POL-GOV-04", "Faculty Research & Sabbatical Leave Guidelines", "HR_COMPLIANCE", "v2.0", "2026-09-01", "2027-02-01", "Defines sponsored conference leave limits and HOD/Director escalation workflow.", "UNDER_REVIEW", 19, sh_uid),
+        ]
+        cur.executemany("""
+            INSERT INTO institutional_policy (policy_code, title, category, version, effective_date, review_due_date, summary, status, acknowledgement_count, published_by)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, policies)
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM accreditation_record")
+    if cur.fetchone()["c"] == 0:
+        acc_rows = [
+            ("NAAC", "Criterion 1: Curricular Aspects & CBCS Flexibility", cse_id, "A+ (3.51+)", "3.62 / 4.0", 92, "2027-01-31", "COMPLIANT", "Dr. Priya Nair", "CBCS elective tracking & syllabus telemetry verified."),
+            ("NAAC", "Criterion 2: Teaching-Learning & Student Attendance Audit", None, "A+ (3.51+)", "3.45 / 4.0", 85, "2027-02-15", "IN_PROGRESS", "Vikram Malhotra", "Attendance analytics active; 2 low-attendance interventions pending."),
+            ("NBA", "Outcome-Based Education (OBE) & CO-PO Attainment Mapping", ece_id, "6 Years Full", "78% Readiness", 78, "2027-03-10", "IN_PROGRESS", "Dr. Meera Deshmukh", "Lab rubrics uploaded; alumni survey pending."),
+            ("NIRF", "Graduation Outcomes & Placement Package Verification", None, "Top 100 Band", "81% Verified", 81, "2027-01-20", "COMPLIANT", "Placement Cell", "All 2026-27 placement offers linked to student applications."),
+            ("ISO_21001", "Educational Organizations Management Information Security", it_id, "Certified", "Audit Pending", 68, "2027-02-28", "ACTION_REQUIRED", "Prof. Rohan Kulkarni", "Requires quarterly inactive-admin access review."),
+        ]
+        cur.executemany("""
+            INSERT INTO accreditation_record (body_name, criterion_title, department_id, target_grade, current_score, readiness_pct, deadline_date, compliance_status, owner_name, notes)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, acc_rows)
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM board_meeting")
+    if cur.fetchone()["c"] == 0:
+        meetings = [
+            ("Q4 Board of Governors & Budget Review", "BOARD_OF_GOVERNORS", "2026-12-18", "10:30 AM", "Executive Boardroom, Admin Block", "1. Review FY 2026-27 fee collections & capex.\n2. Approve IT M.Tech Cybersecurity expansion.\n3. Review placement outcomes.", None, "Prepare FY 2027-28 capex forecast — Finance Office", "SCHEDULED", "Dr. Rajesh Verma"),
+            ("Academic Council — Odd Semester Result Ratification", "ACADEMIC_COUNCIL", "2026-12-10", "02:30 PM", "Senate Hall", "1. Ratify Mid-Term & LCA assessment normalization.\n2. Review students below 75% attendance.", None, "Submit attendance shortage list — All HODs", "SCHEDULED", "Dr. Rajesh Verma"),
+            ("IQAC NAAC Cycle-2 Readiness Audit", "IQAC_REVIEW", "2026-11-20", "11:00 AM", "Conference Room 2", "1. Audit Criteria 1-7 evidence repository.\n2. Verify digital document vault completeness.", "All 5 core criteria verified on schedule; ECE NBA alumni survey prioritized.", "Complete ECE alumni outreach by Dec 30 — Dr. Meera Deshmukh", "COMPLETED", "Dr. Rajesh Verma"),
+        ]
+        cur.executemany("""
+            INSERT INTO board_meeting (title, meeting_type, meeting_date, start_time, venue, agenda, minutes_summary, action_items, status, chaired_by)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, meetings)
+        conn.commit()
+
+    cur.execute("SELECT COUNT(*) AS c FROM security_event")
+    if cur.fetchone()["c"] == 0:
+        sec_events = [
+            ("FAILED_LOGIN", "unknown.external@test.org", None, "MEDIUM", "192.168.1.44", "3 consecutive invalid password attempts against Admin gateway.", False),
+            ("SUSPICIOUS_LOGIN", "admin@campushub.com", adm_uid, "HIGH", "103.42.88.19", "Off-hours portal login attempt detected outside standard campus subnet.", False),
+            ("PERMISSION_REVIEW", "director@campushub.com", sh_uid, "LOW", "127.0.0.1", "Quarterly RBAC privilege audit completed across 4 portal roles.", True),
+        ]
+        cur.executemany("""
+            INSERT INTO security_event (event_type, target_email, user_id, severity, ip_address, details, resolved)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, sec_events)
         conn.commit()
 
     cur.close()
