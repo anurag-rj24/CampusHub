@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}System Settings | CampusHub{% endblock %}
+{% block page_title %}⚙️ Institutional Configuration & System Settings{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">📅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Academic Year</span>
+            <span class="kpi-value" style="font-size: 1.35rem;">{{ settings_map.get('current_academic_year', '2026-2027') }}</span>
+            <span class="kpi-meta">Active Institutional Cycle</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">📚</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Active Semester</span>
+            <span class="kpi-value">Sem {{ settings_map.get('active_semester', '3') }}</span>
+            <span class="kpi-meta">Current Term</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Attendance Minimum</span>
+            <span class="kpi-value">{{ settings_map.get('min_attendance_threshold', '75') }}%</span>
+            <span class="kpi-meta">Hall Ticket Eligibility</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">🛡️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Maintenance Mode</span>
+            <span class="kpi-value" style="font-size: 1.25rem;">{{ settings_map.get('maintenance_mode', 'DISABLED') }}</span>
+            <span class="kpi-meta">Portal Availability Status</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top: 24px;">
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">🛠️ Academic, Attendance & Portal Configurations</h3>
+        </div>
+        <form method="POST" action="{{ url_for('admin_settings') }}">
+            {% for s in settings_rows %}
+            <div class="form-group">
+                <label class="form-label" for="setting_{{ s.setting_key }}">
+                    {{ s.label }}
+                    <span class="badge badge-secondary" style="font-size: 0.68rem; margin-left: 6px;">{{ s.category }}</span>
+                </label>
+                {% if s.setting_key in ['exam_result_visibility'] %}
+                    <select id="setting_{{ s.setting_key }}" name="setting_{{ s.setting_key }}" class="form-control">
+                        <option value="PUBLISHED" {% if s.setting_value == 'PUBLISHED' %}selected{% endif %}>PUBLISHED</option>
+                        <option value="HIDDEN" {% if s.setting_value == 'HIDDEN' %}selected{% endif %}>HIDDEN / DRAFT</option>
+                    </select>
+                {% elif s.setting_key in ['registration_open', 'maintenance_mode'] %}
+                    <select id="setting_{{ s.setting_key }}" name="setting_{{ s.setting_key }}" class="form-control">
+                        <option value="ENABLED" {% if s.setting_value == 'ENABLED' %}selected{% endif %}>ENABLED</option>
+                        <option value="DISABLED" {% if s.setting_value == 'DISABLED' %}selected{% endif %}>DISABLED</option>
+                    </select>
+                {% else %}
+                    <input type="text" id="setting_{{ s.setting_key }}" name="setting_{{ s.setting_key }}" value="{{ s.setting_value }}" class="form-control" required>
+                {% endif %}
+                {% if s.description %}
+                <small style="color: var(--text-muted); display: block; margin-top: 4px;">{{ s.description }}</small>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">💾 Save System Configurations</button>
+        </form>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">🔐 Institutional Roles & Access Matrix</h3>
+            <a href="{{ url_for('admin_users') }}" class="btn btn-secondary btn-sm">Manage Accounts →</a>
+        </div>
+
+        <div class="table-responsive" style="margin-bottom: 20px;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Role</th>
+                        <th>Accounts</th>
+                        <th>Primary Portal Permissions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rc in role_counts %}
+                    <tr>
+                        <td><span class="badge {% if rc.role == 'STUDENT' %}badge-primary{% elif rc.role == 'FACULTY' %}badge-secondary{% else %}badge-warning{% endif %}">{{ rc.role }}</span></td>
+                        <td><strong>{{ rc.cnt }}</strong></td>
+                        <td style="font-size: 0.82rem; color: var(--text-secondary);">
+                            {% if rc.role == 'STUDENT' %}
+                                Profile, Attendance, Marks, Library, CBCS, Placement Applications, Leave & Support
+                            {% elif rc.role == 'FACULTY' %}
+                                Classes, Attendance Marking, LCA 1/2/3 Grading, Quizzes, Materials, Student Leave Review
+                            {% elif rc.role == 'ADMIN' %}
+                                Student/Faculty/Dept Management, Timetable, Exams, Attendance Monitor, Leave Approvals, Notices
+                            {% else %}
+                                Executive KPIs, Admin Provisioning, Immutable Audit Logs & Diagnostics
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="padding: 14px; border: 1px solid var(--border-color); border-radius: 12px;">
+            <h4 style="margin: 0 0 8px 0; font-size: 0.92rem;">🛡️ Security & Policy Checklist</h4>
+            <ul style="margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: 0.84rem; line-height: 1.7;">
+                <li>Passwords stored exclusively as salted <strong>bcrypt</strong> hashes.</li>
+                <li>Strict role-matching login gateway & session RBAC decorators enforced on every route.</li>
+                <li>All administrative mutations automatically recorded in the Activity Ledger.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
