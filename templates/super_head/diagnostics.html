@@ -4,8 +4,42 @@
 {% block page_title %}💾 Database Integrity & System Health Diagnostics{% endblock %}
 
 {% block content %}
-<div class="grid-2">
-    <!-- Server & DB Status -->
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">🗄️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Active DB Tables</span>
+            <span class="kpi-value">{{ total_tables }}</span>
+            <span class="kpi-meta">MySQL InnoDB Schema</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">📊</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Records</span>
+            <span class="kpi-value">{{ total_rows }}</span>
+            <span class="kpi-meta">Live Rows Indexed</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">🔗</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Foreign Key Constraints</span>
+            <span class="kpi-value">{{ fk_count }}</span>
+            <span class="kpi-meta">Referential Integrity Active</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">⚡</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Query Scan Latency</span>
+            <span class="kpi-value">{{ db_latency_ms }} ms</span>
+            <span class="kpi-meta">Full Schema Health Check</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top: 24px;">
     <div class="glass-card">
         <div class="card-header">
             <h3 class="card-title">🖥️ Server & Database Engine Status</h3>
@@ -28,50 +62,48 @@
                 </tr>
                 <tr>
                     <td style="color: var(--text-muted); font-weight: 600;">Security Encryption</td>
-                    <td>Bcrypt Salt-Rounds 12 Hash Storage</td>
+                    <td>Bcrypt Salted Password Hashing</td>
                 </tr>
                 <tr>
                     <td style="color: var(--text-muted); font-weight: 600;">Audit Traceability</td>
-                    <td>Enabled (Live SQL Hooking)</td>
+                    <td>Enabled (Live SQL Hooking + Security Telemetry)</td>
                 </tr>
             </tbody>
         </table>
     </div>
 
-    <!-- Quick Maintenance Tools -->
     <div class="glass-card">
         <div class="card-header">
-            <h3 class="card-title">🛠️ System Maintenance Utilities</h3>
+            <h3 class="card-title">🛠️ System Maintenance & Verification</h3>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(255,255,255,0.03); border-radius: var(--radius-md);">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
                 <div>
-                    <strong>Database Schema Health Check</strong>
-                    <div style="color: var(--text-muted); font-size: 0.78rem;">Verifies all 20 relational foreign key constraints</div>
+                    <strong>Live Schema & Foreign Key Integrity</strong>
+                    <div style="color: var(--text-muted); font-size: 0.78rem;">Verified {{ total_tables }} tables and {{ fk_count }} foreign key constraints in {{ db_latency_ms }} ms</div>
                 </div>
-                <button class="btn btn-primary btn-sm" onclick="alert('✅ All 20 tables and foreign key constraints verified successfully!')">Run Check</button>
+                <a href="{{ url_for('super_head_diagnostics') }}" class="btn btn-primary btn-sm">Re-Scan Now</a>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(255,255,255,0.03); border-radius: var(--radius-md);">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
                 <div>
-                    <strong>Generate SQL Dump Backup</strong>
-                    <div style="color: var(--text-muted); font-size: 0.78rem;">Creates point-in-time snapshot of CampusHub DB</div>
+                    <strong>Export Table Diagnostics Report</strong>
+                    <div style="color: var(--text-muted); font-size: 0.78rem;">Downloads live table row counts & health status CSV</div>
                 </div>
-                <button class="btn btn-secondary btn-sm" onclick="alert('💾 Backup snapshot initiated and queued!')">Create Backup</button>
+                <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('diag-table', 'campushub_diagnostics.csv')">📥 Export CSV</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Table Row Stats -->
 <div class="glass-card" style="margin-top: 24px;">
     <div class="card-header">
-        <h3 class="card-title">📊 Database Tables & Row Counts</h3>
+        <h3 class="card-title">📊 Complete Database Tables & Live Row Counts ({{ total_tables }} Tables)</h3>
     </div>
 
     <div class="table-responsive">
-        <table class="data-table">
+        <table class="data-table" id="diag-table">
             <thead>
                 <tr>
                     <th>Table Name</th>
@@ -84,7 +116,7 @@
                 <tr>
                     <td><code>{{ t.table }}</code></td>
                     <td><strong>{{ t.rows }} rows</strong></td>
-                    <td><span class="badge badge-success">{{ t.status }}</span></td>
+                    <td><span class="badge {% if t.status == 'HEALTHY' %}badge-success{% else %}badge-danger{% endif %}">{{ t.status }}</span></td>
                 </tr>
                 {% endfor %}
             </tbody>
