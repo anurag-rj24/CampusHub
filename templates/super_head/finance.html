@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Financial Overview | CampusHub{% endblock %}
+{% block page_title %}💰 Institutional Financial Overview (Live Fee, Payroll & Expense Ledger){% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">💵</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Fee Collected</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(fee_summary.total_collected) }}</span>
+            <span class="kpi-meta">{{ fee_summary.collection_pct }}% of ₹{{ "{:,.0f}".format(fee_summary.total_billed) }} Billed</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #f59e0b; --icon-bg: rgba(245, 158, 11, 0.15); --icon-color: #f59e0b;">
+        <div class="kpi-icon-wrap">⏳</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Outstanding Fee Dues</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(fee_summary.total_outstanding) }}</span>
+            <span class="kpi-meta">{{ fee_summary.pending_count or 0 }} Unsettled Invoices</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">👥</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Monthly Staff Payroll</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(monthly_payroll) }}</span>
+            <span class="kpi-meta">Faculty ₹{{ "{:,.0f}".format(faculty_payroll) }} • Admin/Exec ₹{{ "{:,.0f}".format(admin_payroll + exec_payroll) }}</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">🏛️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">FY Capex & Expenses</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(fy_expenses[0].total_expenses if fy_expenses else 0) }}</span>
+            <span class="kpi-meta">Latest Financial Year Logged</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top: 24px;">
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">📊 Department Fee Revenue vs Budget Spend (FY 2026-27)</h3>
+            <a href="{{ url_for('super_head_budget') }}" class="btn btn-secondary btn-sm">Budgets & Expenses →</a>
+        </div>
+        <div style="height: 270px;">
+            <canvas id="financeDeptChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">📅 Academic Year Fee Collection & Expense Comparison</h3>
+        </div>
+        <div class="table-responsive" style="margin-bottom: 18px;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Academic Year</th>
+                        <th>Invoices</th>
+                        <th>Billed</th>
+                        <th>Collected</th>
+                        <th>Outstanding</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for y in fee_by_year %}
+                    <tr>
+                        <td><strong>{{ y.academic_year }}</strong></td>
+                        <td>{{ y.fee_records }}</td>
+                        <td>₹{{ "{:,.0f}".format(y.billed) }}</td>
+                        <td style="color: var(--success);"><strong>₹{{ "{:,.0f}".format(y.collected) }}</strong></td>
+                        <td style="color: var(--warning);">₹{{ "{:,.0f}".format(y.due) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h4 style="margin: 0 0 10px 0; font-size: 0.92rem;">Institutional Expenditure by Financial Year</h4>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Financial Year</th>
+                        <th>Logged Expense Entries</th>
+                        <th>Total Disbursed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fe in fy_expenses %}
+                    <tr>
+                        <td><strong>{{ fe.financial_year }}</strong></td>
+                        <td>{{ fe.expense_items }} Entries</td>
+                        <td><strong>₹{{ "{:,.0f}".format(fe.total_expenses) }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">⚠️ Outstanding Student Fee Receivables ({{ outstanding_accounts|length }})</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('outstanding-fee-table', 'outstanding_student_fees.csv')">📥 Export CSV</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="outstanding-fee-table">
+            <thead>
+                <tr>
+                    <th>PRN</th>
+                    <th>Student</th>
+                    <th>Department</th>
+                    <th>Term</th>
+                    <th>Total Billed</th>
+                    <th>Paid</th>
+                    <th>Balance Due</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for oa in outstanding_accounts %}
+                <tr>
+                    <td><strong>{{ oa.enrollment_number }}</strong></td>
+                    <td>{{ oa.first_name }} {{ oa.last_name }}</td>
+                    <td><span class="badge badge-primary">{{ oa.department_code }}</span></td>
+                    <td>{{ oa.academic_year }} (Sem {{ oa.semester }})</td>
+                    <td>₹{{ "{:,.0f}".format(oa.total_amount) }}</td>
+                    <td>₹{{ "{:,.0f}".format(oa.paid_amount) }}</td>
+                    <td style="color: var(--danger);"><strong>₹{{ "{:,.0f}".format(oa.due_amount) }}</strong></td>
+                    <td><span class="badge {% if oa.status == 'PARTIAL' %}badge-warning{% else %}badge-danger{% endif %}">{{ oa.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" style="text-align:center; color: var(--text-muted); padding: 20px;">All student fee accounts are settled.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const fCtx = document.getElementById('financeDeptChart');
+if (fCtx) {
+    new Chart(fCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ dept_finance | map(attribute='department_code') | list | tojson }},
+            datasets: [
+                {
+                    label: 'Fee Collected (₹)',
+                    data: {{ dept_finance | map(attribute='fee_revenue') | list | tojson }},
+                    backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                    borderRadius: 6
+                },
+                {
+                    label: 'FY Budget Allocated (₹)',
+                    data: {{ dept_finance | map(attribute='allocated') | list | tojson }},
+                    backgroundColor: 'rgba(99, 102, 241, 0.75)',
+                    borderRadius: 6
+                },
+                {
+                    label: 'FY Spent (₹)',
+                    data: {{ dept_finance | map(attribute='spent') | list | tojson }},
+                    backgroundColor: 'rgba(245, 158, 11, 0.75)',
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+}
+</script>
+{% endblock %}
