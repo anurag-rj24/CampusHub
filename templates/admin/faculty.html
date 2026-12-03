@@ -1,0 +1,333 @@
+{% extends 'base.html' %}
+
+{% block title %}Faculty Management | CampusHub{% endblock %}
+{% block page_title %}👨‍🏫 Faculty Profiles & Department Allocation{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">👨‍🏫</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Faculty</span>
+            <span class="kpi-value">{{ summary.total or 0 }}</span>
+            <span class="kpi-meta">Registered Teaching Staff</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Active Faculty</span>
+            <span class="kpi-value">{{ summary.active_cnt or 0 }}</span>
+            <span class="kpi-meta">Currently Teaching</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">🏛️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Full-Time Staff</span>
+            <span class="kpi-value">{{ summary.full_time_cnt or 0 }}</span>
+            <span class="kpi-meta">Permanent Appointments</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">📚</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Subject Allocations</span>
+            <span class="kpi-value">{{ summary.total_allocations or 0 }}</span>
+            <span class="kpi-meta">Course Assignments</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('admin_faculty') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 2; min-width: 190px; margin-bottom: 0;">
+            <label class="form-label">Search Faculty</label>
+            <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Name, designation, specialization...">
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Department</label>
+            <select name="department_id" class="form-control">
+                <option value="">All Departments</option>
+                {% for d in departments %}
+                <option value="{{ d.department_id }}" {% if dept_filter == d.department_id|string %}selected{% endif %}>{{ d.department_code }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Employment</label>
+            <select name="employment_type" class="form-control">
+                <option value="">All Types</option>
+                {% for et in ['FULL_TIME', 'PART_TIME', 'CONTRACT'] %}
+                <option value="{{ et }}" {% if emp_filter == et %}selected{% endif %}>{{ et.replace('_', ' ') }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 130px; margin-bottom: 0;">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-control">
+                <option value="">All</option>
+                {% for st in ['ACTIVE', 'INACTIVE', 'RETIRED'] %}
+                <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('admin_faculty') }}" class="btn btn-secondary">Reset</a>
+        <button type="button" class="btn btn-success" onclick="openModal('addFacultyModal')">➕ Add Faculty</button>
+        <button type="button" class="btn btn-secondary" onclick="openModal('assignSubjectModal')">📚 Assign Subject</button>
+    </form>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">📋 Faculty Roster & Qualifications ({{ faculty_list|length }})</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('faculty-table', 'faculty_roster.csv')">📥 Export CSV</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="faculty-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Faculty Member</th>
+                    <th>Department</th>
+                    <th>Designation & Qualification</th>
+                    <th>Assigned Subjects</th>
+                    <th>Employment</th>
+                    <th>Status</th>
+                    <th class="no-export">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in faculty_list %}
+                <tr>
+                    <td>#FAC-{{ f.faculty_id }}</td>
+                    <td>
+                        <strong>{{ f.first_name }} {{ f.last_name }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-secondary);">{{ f.email }}</span><br>
+                        <span style="font-size: 0.74rem; color: var(--text-muted);">{{ f.phone or '-' }}</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-primary">{{ f.department_code }}</span><br>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">{{ f.department_name }}</span>
+                    </td>
+                    <td>
+                        <strong>{{ f.designation }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-secondary);">{{ f.qualification }}</span><br>
+                        <span style="font-size: 0.74rem; color: var(--text-muted);">{{ f.specialization or 'General' }}</span>
+                    </td>
+                    <td>
+                        {% if f.assigned_subjects %}
+                            <span style="font-size: 0.82rem; font-weight: 600;">{{ f.assigned_subjects }}</span>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.8rem;">None assigned</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-secondary">{{ f.employment_type.replace('_', ' ') }}</span></td>
+                    <td><span class="badge {% if f.status == 'ACTIVE' %}badge-success{% else %}badge-danger{% endif %}">{{ f.status }}</span></td>
+                    <td class="no-export">
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-primary btn-sm"
+                                onclick="openEditFaculty({{ f.faculty_id }}, '{{ (f.first_name ~ ' ' ~ f.last_name)|replace("'", "\\'") }}', {{ f.department_id }}, '{{ f.designation|replace("'", "\\'") }}', '{{ f.qualification|replace("'", "\\'") }}', '{{ (f.specialization or '')|replace("'", "\\'") }}', '{{ f.employment_type }}', '{{ f.status }}', '{{ f.salary }}', '{{ f.phone or '' }}')">
+                                Edit
+                            </button>
+                            <form method="POST" action="{{ url_for('admin_faculty_toggle', faculty_id=f.faculty_id) }}" style="margin:0;">
+                                <button type="submit" class="btn btn-sm {% if f.status == 'ACTIVE' %}btn-danger{% else %}btn-success{% endif %}">
+                                    {% if f.status == 'ACTIVE' %}Deactivate{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" style="text-align:center; color: var(--text-muted); padding: 24px;">No faculty records match your filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="addFacultyModal">
+    <div class="modal-box" style="max-width: 720px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-header">
+            <h3 style="margin:0;">➕ Onboard New Faculty Member</h3>
+            <button type="button" class="modal-close" onclick="closeModal('addFacultyModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin_faculty') }}">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">First Name *</label>
+                    <input type="text" name="first_name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last Name *</label>
+                    <input type="text" name="last_name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Institutional Email *</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="text" name="phone" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department *</label>
+                    <select name="department_id" class="form-control" required>
+                        {% for d in departments %}
+                        <option value="{{ d.department_id }}">{{ d.department_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Designation *</label>
+                    <input type="text" name="designation" value="Assistant Professor" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Qualification *</label>
+                    <input type="text" name="qualification" value="Ph.D. / M.Tech" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Specialization</label>
+                    <input type="text" name="specialization" placeholder="e.g. Cloud & AI" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Employment Type</label>
+                    <select name="employment_type" class="form-control">
+                        <option value="FULL_TIME">FULL TIME</option>
+                        <option value="PART_TIME">PART TIME</option>
+                        <option value="CONTRACT">CONTRACT</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Monthly Salary (₹)</label>
+                    <input type="number" step="500" name="salary" value="90000" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Joining Date</label>
+                    <input type="date" name="joining_date" value="2026-07-01" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Initial Password</label>
+                    <input type="password" name="password" value="test123" class="form-control">
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addFacultyModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Faculty Profile</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="assignSubjectModal">
+    <div class="modal-box" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3 style="margin:0;">📚 Allocate Subject to Faculty</h3>
+            <button type="button" class="modal-close" onclick="closeModal('assignSubjectModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin_faculty_assign_subject') }}">
+            <div class="form-group">
+                <label class="form-label">Select Faculty Member</label>
+                <select name="faculty_id" class="form-control" required>
+                    {% for f in faculty_list %}
+                    <option value="{{ f.faculty_id }}">{{ f.first_name }} {{ f.last_name }} ({{ f.department_code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Select Subject</label>
+                <select name="subject_id" class="form-control" required>
+                    {% for s in subjects %}
+                    <option value="{{ s.subject_id }}">{{ s.subject_code }} — {{ s.subject_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('assignSubjectModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Allocate Subject</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="editFacultyModal">
+    <div class="modal-box" style="max-width: 640px;">
+        <div class="modal-header">
+            <h3 style="margin:0;" id="editFacTitle">✏️ Edit Faculty Profile</h3>
+            <button type="button" class="modal-close" onclick="closeModal('editFacultyModal')">&times;</button>
+        </div>
+        <form id="editFacultyForm" method="POST" action="">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select name="department_id" id="edFacDept" class="form-control">
+                        {% for d in departments %}
+                        <option value="{{ d.department_id }}">{{ d.department_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Designation</label>
+                    <input type="text" name="designation" id="edFacDesig" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Qualification</label>
+                    <input type="text" name="qualification" id="edFacQual" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Specialization</label>
+                    <input type="text" name="specialization" id="edFacSpec" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Employment Type</label>
+                    <select name="employment_type" id="edFacEmp" class="form-control">
+                        <option value="FULL_TIME">FULL TIME</option>
+                        <option value="PART_TIME">PART TIME</option>
+                        <option value="CONTRACT">CONTRACT</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select name="status" id="edFacStatus" class="form-control">
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="INACTIVE">INACTIVE</option>
+                        <option value="RETIRED">RETIRED</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="text" name="phone" id="edFacPhone" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Salary (₹)</label>
+                    <input type="number" step="500" name="salary" id="edFacSal" class="form-control">
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editFacultyModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEditFaculty(id, name, deptId, desig, qual, spec, emp, status, sal, phone) {
+    document.getElementById('editFacTitle').textContent = `✏️ Edit Faculty — ${name}`;
+    document.getElementById('editFacultyForm').action = `/admin/faculty/update/${id}`;
+    document.getElementById('edFacDept').value = deptId;
+    document.getElementById('edFacDesig').value = desig;
+    document.getElementById('edFacQual').value = qual;
+    document.getElementById('edFacSpec').value = spec;
+    document.getElementById('edFacEmp').value = emp;
+    document.getElementById('edFacStatus').value = status;
+    document.getElementById('edFacSal').value = sal;
+    document.getElementById('edFacPhone').value = phone;
+    openModal('editFacultyModal');
+}
+</script>
+{% endblock %}
