@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}Department Management | CampusHub{% endblock %}
+{% block page_title %}🏛️ Department & HOD Administration{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">🏛️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Departments</span>
+            <span class="kpi-value">{{ summary.total_depts }}</span>
+            <span class="kpi-meta">Academic Schools & Units</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">🎖️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">HODs Assigned</span>
+            <span class="kpi-value">{{ summary.assigned_hods }} / {{ summary.total_depts }}</span>
+            <span class="kpi-meta">Departmental Leadership</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">🎓</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Enrolled Students</span>
+            <span class="kpi-value">{{ summary.total_students }}</span>
+            <span class="kpi-meta">Active Across Departments</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">📚</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Degree Programs</span>
+            <span class="kpi-value">{{ summary.total_courses }}</span>
+            <span class="kpi-meta">Offered Programs</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top: 24px;">
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">➕ Create Academic Department</h3>
+        </div>
+        <form method="POST" action="{{ url_for('admin_departments') }}">
+            <div class="form-group">
+                <label class="form-label">Department Name *</label>
+                <input type="text" name="department_name" class="form-control" placeholder="e.g. Mechanical Engineering" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Department Code *</label>
+                <input type="text" name="department_code" class="form-control" placeholder="e.g. MECH" style="text-transform: uppercase;" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Assign Head of Department (HOD)</label>
+                <select name="hod_faculty_id" class="form-control">
+                    <option value="">-- Assign Later --</option>
+                    {% for f in faculty_options %}
+                    <option value="{{ f.faculty_id }}">{{ f.first_name }} {{ f.last_name }} ({{ f.designation }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Department Overview / Notes</label>
+                <textarea name="description" rows="2" class="form-control" placeholder="Research focus, labs, and curriculum scope..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">➕ Create Department</button>
+        </form>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">📊 Department Statistics & HOD Directory</h3>
+            <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('dept-table', 'departments.csv')">📥 Export CSV</button>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table" id="dept-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Department</th>
+                        <th>Assigned HOD</th>
+                        <th>Students</th>
+                        <th>Faculty</th>
+                        <th>Curriculum</th>
+                        <th class="no-export">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in departments %}
+                    <tr>
+                        <td><span class="badge badge-primary">{{ d.department_code }}</span></td>
+                        <td>
+                            <strong>{{ d.department_name }}</strong>
+                            {% if d.description %}<br><span style="font-size: 0.75rem; color: var(--text-muted);">{{ d.description }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if d.hod_name %}
+                                <strong>{{ d.hod_name }}</strong><br>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">{{ d.hod_designation }}</span>
+                            {% else %}
+                                <span class="badge badge-warning">Unassigned</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ d.student_count }}</strong></td>
+                        <td><strong>{{ d.faculty_count }}</strong></td>
+                        <td style="font-size: 0.82rem;">{{ d.course_count }} Courses • {{ d.subject_count }} Subjects</td>
+                        <td class="no-export">
+                            <button type="button" class="btn btn-primary btn-sm"
+                                onclick="openEditDept({{ d.department_id }}, '{{ d.department_name|replace("'", "\\'") }}', '{{ d.department_code }}', '{{ d.hod_faculty_id or '' }}', '{{ (d.description or '')|replace("'", "\\'") }}')">
+                                Manage / HOD
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="editDeptModal">
+    <div class="modal-box" style="max-width: 540px;">
+        <div class="modal-header">
+            <h3 style="margin:0;">🏛️ Update Department & HOD Assignment</h3>
+            <button type="button" class="modal-close" onclick="closeModal('editDeptModal')">&times;</button>
+        </div>
+        <form id="editDeptForm" method="POST" action="">
+            <div class="form-group">
+                <label class="form-label">Department Name</label>
+                <input type="text" name="department_name" id="edDeptName" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Department Code</label>
+                <input type="text" name="department_code" id="edDeptCode" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Head of Department (HOD)</label>
+                <select name="hod_faculty_id" id="edDeptHod" class="form-control">
+                    <option value="">-- Unassigned --</option>
+                    {% for f in faculty_options %}
+                    <option value="{{ f.faculty_id }}">{{ f.first_name }} {{ f.last_name }} ({{ f.department_code }} — {{ f.designation }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea name="description" id="edDeptDesc" rows="2" class="form-control"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editDeptModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Department</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEditDept(id, name, code, hodId, desc) {
+    document.getElementById('editDeptForm').action = `/admin/departments/update/${id}`;
+    document.getElementById('edDeptName').value = name;
+    document.getElementById('edDeptCode').value = code;
+    document.getElementById('edDeptHod').value = hodId;
+    document.getElementById('edDeptDesc').value = desc;
+    openModal('editDeptModal');
+}
+</script>
+{% endblock %}
