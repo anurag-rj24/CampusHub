@@ -151,20 +151,61 @@
                     <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.path == '/admin' or request.path == '/admin/dashboard' %}active{% endif %}">
                         <span class="icon">📊</span> Control Center
                     </a>
+                    <a href="{{ url_for('admin_students') }}" class="nav-link {% if request.path.startswith('/admin/students') %}active{% endif %}">
+                        <span class="icon">🎓</span> Student Management
+                    </a>
+                    <a href="{{ url_for('admin_faculty') }}" class="nav-link {% if request.path.startswith('/admin/faculty') %}active{% endif %}">
+                        <span class="icon">👨‍🏫</span> Faculty Management
+                    </a>
                     <a href="{{ url_for('admin_users') }}" class="nav-link {% if request.path == '/admin/users' %}active{% endif %}">
                         <span class="icon">👥</span> User Management
                     </a>
-                    <a href="{{ url_for('admin_academics') }}" class="nav-link {% if request.path == '/admin/academics' %}active{% endif %}">
-                        <span class="icon">🏛️</span> Courses & Subjects
+                    <a href="{{ url_for('admin_departments') }}" class="nav-link {% if request.path.startswith('/admin/departments') %}active{% endif %}">
+                        <span class="icon">🏛️</span> Department Management
                     </a>
-                    <a href="{{ url_for('admin_placements') }}" class="nav-link {% if request.path == '/admin/placements' %}active{% endif %}">
-                        <span class="icon">💼</span> Placement Drives
+                    <a href="{{ url_for('admin_academics') }}" class="nav-link {% if request.path == '/admin/academics' %}active{% endif %}">
+                        <span class="icon">📚</span> Courses & Subjects
+                    </a>
+
+                    <div class="menu-section-label">Academic Operations</div>
+                    <a href="{{ url_for('admin_attendance') }}" class="nav-link {% if request.path.startswith('/admin/attendance') %}active{% endif %}">
+                        <span class="icon">✅</span> Attendance Monitoring
+                    </a>
+                    <a href="{{ url_for('admin_timetable') }}" class="nav-link {% if request.path.startswith('/admin/timetable') %}active{% endif %}">
+                        <span class="icon">📆</span> Timetable Management
+                    </a>
+                    <a href="{{ url_for('admin_examinations') }}" class="nav-link {% if request.path.startswith('/admin/examinations') %}active{% endif %}">
+                        <span class="icon">🎯</span> Examination Management
+                    </a>
+                    <a href="{{ url_for('admin_reports') }}" class="nav-link {% if request.path == '/admin/reports' %}active{% endif %}">
+                        <span class="icon">📑</span> Reports & Analytics
+                    </a>
+
+                    <div class="menu-section-label">Requests & Communication</div>
+                    <a href="{{ url_for('admin_leaves') }}" class="nav-link {% if request.path.startswith('/admin/leaves') %}active{% endif %}">
+                        <span class="icon">📬</span> Leave & Approvals
                     </a>
                     <a href="{{ url_for('admin_notices') }}" class="nav-link {% if request.path == '/admin/notices' %}active{% endif %}">
                         <span class="icon">📢</span> Campus Notices
                     </a>
-                    <a href="{{ url_for('admin_reports') }}" class="nav-link {% if request.path == '/admin/reports' %}active{% endif %}">
-                        <span class="icon">📑</span> Reports & Analytics
+                    <a href="{{ url_for('admin_grievances') }}" class="nav-link {% if request.path.startswith('/admin/grievances') %}active{% endif %}">
+                        <span class="icon">🎧</span> Grievances & Complaints
+                    </a>
+
+                    <div class="menu-section-label">Career & Campus Services</div>
+                    <a href="{{ url_for('admin_placements') }}" class="nav-link {% if request.path == '/admin/placements' %}active{% endif %}">
+                        <span class="icon">💼</span> Placement Drives
+                    </a>
+                    <a href="{{ url_for('lost_found_hub') }}" class="nav-link {% if request.path == '/lost-found' %}active{% endif %}">
+                        <span class="icon">🔍</span> Lost & Found Hub
+                    </a>
+
+                    <div class="menu-section-label">Security & System</div>
+                    <a href="{{ url_for('admin_activity_logs') }}" class="nav-link {% if request.path.startswith('/admin/activity-logs') %}active{% endif %}">
+                        <span class="icon">🛡️</span> Activity Logs
+                    </a>
+                    <a href="{{ url_for('admin_settings') }}" class="nav-link {% if request.path.startswith('/admin/settings') %}active{% endif %}">
+                        <span class="icon">⚙️</span> System Settings
                     </a>
 
                 {% elif current_user.role == 'SUPER_HEAD' %}
@@ -186,11 +227,13 @@
                     </a>
                 {% endif %}
 
+                {% if current_user.role != 'ADMIN' %}
                 <!-- Universal Campus Community Links for all Roles -->
                 <div class="menu-section-label">Campus Services</div>
                 <a href="{{ url_for('lost_found_hub') }}" class="nav-link {% if request.path == '/lost-found' %}active{% endif %}">
                     <span class="icon">🔍</span> Lost & Found Hub
                 </a>
+                {% endif %}
             </nav>
 
             <div class="sidebar-footer">
