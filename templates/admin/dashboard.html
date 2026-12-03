@@ -19,16 +19,34 @@
         <div class="kpi-info">
             <span class="kpi-label">Active Faculty</span>
             <span class="kpi-value">{{ total_faculty }}</span>
-            <span class="kpi-meta">Teaching & Research Staff</span>
+            <span class="kpi-meta">{{ total_departments }} Academic Departments</span>
+        </div>
+    </div>
+
+    <div class="kpi-card" style="--card-accent: #f59e0b; --icon-bg: rgba(245, 158, 11, 0.15); --icon-color: #f59e0b;">
+        <div class="kpi-icon-wrap">📬</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Pending Leaves</span>
+            <span class="kpi-value">{{ pending_leaves }}</span>
+            <span class="kpi-meta">Awaiting Review & Approval</span>
+        </div>
+    </div>
+
+    <div class="kpi-card" style="--card-accent: #ef4444; --icon-bg: rgba(239, 68, 68, 0.15); --icon-color: #ef4444;">
+        <div class="kpi-icon-wrap">⚠️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Attendance Alerts</span>
+            <span class="kpi-value">{{ low_attendance_count }}</span>
+            <span class="kpi-meta">Students Below 75% Threshold</span>
         </div>
     </div>
 
     <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
-        <div class="kpi-icon-wrap">🏛️</div>
+        <div class="kpi-icon-wrap">🎧</div>
         <div class="kpi-info">
-            <span class="kpi-label">Departments</span>
-            <span class="kpi-value">{{ total_departments }}</span>
-            <span class="kpi-meta">{{ total_courses }} Degree Courses</span>
+            <span class="kpi-label">Open Grievances</span>
+            <span class="kpi-value">{{ open_grievances }}</span>
+            <span class="kpi-meta">Active Campus Tickets</span>
         </div>
     </div>
 
@@ -37,43 +55,57 @@
         <div class="kpi-info">
             <span class="kpi-label">Placement Drives</span>
             <span class="kpi-value">{{ open_drives }}</span>
-            <span class="kpi-meta">Active Recruitment Cycles</span>
+            <span class="kpi-meta">{{ total_courses }} Courses Active</span>
         </div>
     </div>
 </div>
 
 <div class="grid-2" style="margin-top: 24px;">
-    <!-- Quick Admin Action Grid -->
     <div class="glass-card">
         <div class="card-header">
-            <h3 class="card-title">⚡ Administrative Operations</h3>
+            <h3 class="card-title">⚡ Administrative Command Shortcuts</h3>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-            <a href="{{ url_for('admin_users') }}" class="btn btn-primary" style="padding: 18px 14px; flex-direction: column; gap: 6px;">
-                <span style="font-size: 1.6rem;">👥</span>
-                <span>Manage Users & Roles</span>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
+            <a href="{{ url_for('admin_students') }}" class="btn btn-primary" style="padding: 16px 12px; flex-direction: column; gap: 6px; text-align: center;">
+                <span style="font-size: 1.5rem;">🎓</span>
+                <span>Student Management</span>
             </a>
-            <a href="{{ url_for('admin_academics') }}" class="btn btn-secondary" style="padding: 18px 14px; flex-direction: column; gap: 6px;">
-                <span style="font-size: 1.6rem;">🏛️</span>
-                <span>Courses & Curriculum</span>
+            <a href="{{ url_for('admin_faculty') }}" class="btn btn-secondary" style="padding: 16px 12px; flex-direction: column; gap: 6px; text-align: center;">
+                <span style="font-size: 1.5rem;">👨‍🏫</span>
+                <span>Faculty Management</span>
             </a>
-            <a href="{{ url_for('admin_placements') }}" class="btn btn-secondary" style="padding: 18px 14px; flex-direction: column; gap: 6px;">
-                <span style="font-size: 1.6rem;">💼</span>
-                <span>Create Placement Drive</span>
+            <a href="{{ url_for('admin_departments') }}" class="btn btn-secondary" style="padding: 16px 12px; flex-direction: column; gap: 6px; text-align: center;">
+                <span style="font-size: 1.5rem;">🏛️</span>
+                <span>Departments & HODs</span>
             </a>
-            <a href="{{ url_for('admin_notices') }}" class="btn btn-secondary" style="padding: 18px 14px; flex-direction: column; gap: 6px;">
-                <span style="font-size: 1.6rem;">📢</span>
-                <span>Publish Notice</span>
+            <a href="{{ url_for('admin_attendance') }}" class="btn btn-secondary" style="padding: 16px 12px; flex-direction: column; gap: 6px; text-align: center;">
+                <span style="font-size: 1.5rem;">✅</span>
+                <span>Attendance Monitor</span>
+            </a>
+            <a href="{{ url_for('admin_leaves') }}" class="btn btn-secondary" style="padding: 16px 12px; flex-direction: column; gap: 6px; text-align: center;">
+                <span style="font-size: 1.5rem;">📬</span>
+                <span>Leave Approvals</span>
+            </a>
+            <a href="{{ url_for('admin_timetable') }}" class="btn btn-secondary" style="padding: 16px 12px; flex-direction: column; gap: 6px; text-align: center;">
+                <span style="font-size: 1.5rem;">📆</span>
+                <span>Timetable Builder</span>
+            </a>
+            <a href="{{ url_for('admin_examinations') }}" class="btn btn-secondary" style="padding: 16px 12px; flex-direction: column; gap: 6px; text-align: center;">
+                <span style="font-size: 1.5rem;">🎯</span>
+                <span>Examinations</span>
+            </a>
+            <a href="{{ url_for('admin_grievances') }}" class="btn btn-secondary" style="padding: 16px 12px; flex-direction: column; gap: 6px; text-align: center;">
+                <span style="font-size: 1.5rem;">🎧</span>
+                <span>Grievances Desk</span>
             </a>
         </div>
     </div>
 
-    <!-- Recent Registered Users -->
     <div class="glass-card">
         <div class="card-header">
-            <h3 class="card-title">📋 Recently Registered Users</h3>
-            <a href="{{ url_for('admin_users') }}" class="btn btn-secondary btn-sm">View All →</a>
+            <h3 class="card-title">📋 Recently Registered Accounts</h3>
+            <a href="{{ url_for('admin_users') }}" class="btn btn-secondary btn-sm">User Directory →</a>
         </div>
 
         <div class="table-responsive">
@@ -98,6 +130,41 @@
                 </tbody>
             </table>
         </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">🛡️ Recent Administrative & Security Activity</h3>
+        <a href="{{ url_for('admin_activity_logs') }}" class="btn btn-secondary btn-sm">Full Audit Ledger →</a>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Role</th>
+                    <th>Module / Table</th>
+                    <th>Description</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in recent_logs %}
+                <tr>
+                    <td><span class="badge {% if l.action == 'INSERT' %}badge-success{% elif l.action == 'UPDATE' %}badge-primary{% elif l.action == 'DELETE' %}badge-danger{% else %}badge-secondary{% endif %}">{{ l.action }}</span></td>
+                    <td><strong>{{ l.first_name or 'System' }} {{ l.last_name or '' }}</strong></td>
+                    <td><span class="badge badge-primary">{{ l.role or 'SYSTEM' }}</span></td>
+                    <td><code>{{ l.table_name or '-' }}</code></td>
+                    <td style="font-size: 0.85rem;">{{ l.description }}</td>
+                    <td style="color: var(--text-muted); font-size: 0.78rem; white-space: nowrap;">{{ l.created_at }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 20px;">No recent activity logged.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 {% endblock %}
