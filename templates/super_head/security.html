@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}Risk & Security Center | CampusHub{% endblock %}
+{% block page_title %}🚨 Risk, Access Control & Security Operations Center{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #ef4444; --icon-bg: rgba(239, 68, 68, 0.15); --icon-color: #ef4444;">
+        <div class="kpi-icon-wrap">🚨</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Open Incidents</span>
+            <span class="kpi-value">{{ summary.open_incidents }}</span>
+            <span class="kpi-meta">Unresolved Security Alerts</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #f59e0b; --icon-bg: rgba(245, 158, 11, 0.15); --icon-color: #f59e0b;">
+        <div class="kpi-icon-wrap">🔐</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Failed / Suspicious Logins</span>
+            <span class="kpi-value">{{ summary.failed_logins }}</span>
+            <span class="kpi-meta">Authentication Telemetry</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">⏸️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Inactive Accounts</span>
+            <span class="kpi-value">{{ summary.inactive_users }}</span>
+            <span class="kpi-meta">Suspended or Deactivated</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">🛡️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Critical Audit Events</span>
+            <span class="kpi-value">{{ summary.critical_logs }}</span>
+            <span class="kpi-meta">Privileged Mutations</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">🚨 Security Incidents & Failed Login Telemetry</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Severity</th>
+                    <th>Event Type</th>
+                    <th>Target Account</th>
+                    <th>IP Address</th>
+                    <th>Details</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for se in security_events %}
+                <tr>
+                    <td><span class="badge {% if se.severity in ['CRITICAL', 'HIGH'] %}badge-danger{% elif se.severity == 'MEDIUM' %}badge-warning{% else %}badge-primary{% endif %}">{{ se.severity }}</span></td>
+                    <td><span class="badge badge-secondary">{{ se.event_type.replace('_', ' ') }}</span></td>
+                    <td>{{ se.target_email or '-' }}</td>
+                    <td><code>{{ se.ip_address }}</code></td>
+                    <td style="font-size: 0.84rem;">{{ se.details }}</td>
+                    <td><span class="badge {% if se.resolved %}badge-success{% else %}badge-danger{% endif %}">{{ 'RESOLVED' if se.resolved else 'OPEN' }}</span></td>
+                    <td>
+                        <form method="POST" action="{{ url_for('super_head_security_resolve', event_id=se.event_id) }}" style="margin:0;">
+                            <button type="submit" class="btn btn-sm {% if se.resolved %}btn-secondary{% else %}btn-success{% endif %}">
+                                {{ 'Reopen' if se.resolved else 'Resolve' }}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">🛡️ Role Access Permission Review</h3>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Role</th>
+                        <th>Active / Total</th>
+                        <th>Privilege Scope</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in role_access_review %}
+                    <tr>
+                        <td><span class="badge badge-primary">{{ r.role }}</span></td>
+                        <td><strong>{{ r.active_cnt }}</strong> / {{ r.total_cnt }}</td>
+                        <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                            {% if r.role == 'SUPER_HEAD' %}Executive Oversight, Approvals, Finance, Security
+                            {% elif r.role == 'ADMIN' %}Operations, Admissions, Scheduling, Exams
+                            {% elif r.role == 'FACULTY' %}Courses, Attendance, Marks, Materials
+                            {% else %}Academic Learning & Self-Service{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h4 style="margin: 18px 0 10px 0; font-size: 0.92rem;">Inactive / Dormant Administrator Watchlist</h4>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Admin</th>
+                        <th>Designation</th>
+                        <th>Status / Last Login</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ar in admin_risks %}
+                    <tr>
+                        <td><strong>{{ ar.first_name }} {{ ar.last_name }}</strong><br><span style="font-size: 0.75rem; color: var(--text-muted);">{{ ar.email }}</span></td>
+                        <td>{{ ar.designation }}</td>
+                        <td><span class="badge badge-warning">{{ ar.status }} • {{ ar.last_login or 'Never Logged In' }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" style="color: var(--text-muted); text-align:center;">All administrators active and verified.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">⚡ Critical System Events & Admin Changes</h3>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Action</th>
+                        <th>Actor</th>
+                        <th>Target</th>
+                        <th>Summary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ce in critical_events %}
+                    <tr>
+                        <td><span class="badge {% if ce.action in ['DELETE', 'REJECT', 'LOGIN_FAILED'] %}badge-danger{% else %}badge-primary{% endif %}">{{ ce.action }}</span></td>
+                        <td>{{ ce.first_name }} {{ ce.last_name }}</td>
+                        <td><code>{{ ce.table_name }}</code></td>
+                        <td style="font-size: 0.82rem;">{{ ce.description }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" style="color: var(--text-muted); text-align:center;">No critical events logged.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
