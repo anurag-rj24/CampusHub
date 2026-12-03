@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+
+{% block title %}Accreditation & Compliance | CampusHub{% endblock %}
+{% block page_title %}🏅 NAAC / NBA Accreditation & Compliance Tracking{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">🏅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Tracked Criteria</span>
+            <span class="kpi-value">{{ summary.total or 0 }}</span>
+            <span class="kpi-meta">NAAC / NBA / NIRF / ISO</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">📊</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Avg Readiness</span>
+            <span class="kpi-value">{{ summary.avg_readiness or 0 }}%</span>
+            <span class="kpi-meta">SSR & Evidence Completion</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Compliant</span>
+            <span class="kpi-value">{{ summary.compliant_cnt or 0 }}</span>
+            <span class="kpi-meta">Audit Verified Criteria</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #ef4444; --icon-bg: rgba(239, 68, 68, 0.15); --icon-color: #ef4444;">
+        <div class="kpi-icon-wrap">🚨</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Action Required</span>
+            <span class="kpi-value">{{ summary.action_cnt or 0 }}</span>
+            <span class="kpi-meta">Priority Compliance Gaps</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('super_head_accreditation') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 190px; margin-bottom: 0;">
+            <label class="form-label">Accreditation Body</label>
+            <select name="body_name" class="form-control">
+                <option value="">All Bodies</option>
+                {% for b in ['NAAC', 'NBA', 'NIRF', 'ISO_21001'] %}
+                <option value="{{ b }}" {% if body_filter == b %}selected{% endif %}>{{ b.replace('_', ' ') }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('super_head_accreditation') }}" class="btn btn-secondary">Reset</a>
+        <button type="button" class="btn btn-success" onclick="openModal('addAccModal')">➕ Add Compliance Criterion</button>
+    </form>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">📋 Accreditation Checklist & Deadlines ({{ records|length }})</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('acc-table', 'accreditation_compliance.csv')">📥 Export CSV</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="acc-table">
+            <thead>
+                <tr>
+                    <th>Body</th>
+                    <th>Criterion & Notes</th>
+                    <th>Scope / Owner</th>
+                    <th>Target / Current</th>
+                    <th>Readiness</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th class="no-export">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in records %}
+                <tr>
+                    <td><span class="badge badge-primary">{{ r.body_name.replace('_', ' ') }}</span></td>
+                    <td style="max-width: 260px;">
+                        <strong>{{ r.criterion_title }}</strong>
+                        {% if r.notes %}<br><span style="font-size: 0.76rem; color: var(--text-secondary);">{{ r.notes }}</span>{% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-secondary">{{ r.department_code or 'INSTITUTION' }}</span><br>
+                        <span style="font-size: 0.76rem; color: var(--text-muted);">{{ r.owner_name }}</span>
+                    </td>
+                    <td style="font-size: 0.82rem;">
+                        Target: <strong>{{ r.target_grade }}</strong><br>
+                        Now: {{ r.current_score }}
+                    </td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <strong>{{ r.readiness_pct }}%</strong>
+                            <div class="progress-bar-wrap" style="width: 70px; height: 6px; margin: 0;">
+                                <div class="progress-bar-fill {% if r.compliance_status == 'ACTION_REQUIRED' %}danger{% else %}success{% endif %}" style="width: {{ r.readiness_pct }}%;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="white-space: nowrap;">{{ r.deadline_date }}</td>
+                    <td>
+                        <span class="badge {% if r.compliance_status == 'COMPLIANT' %}badge-success{% elif r.compliance_status == 'ACTION_REQUIRED' %}badge-danger{% else %}badge-warning{% endif %}">
+                            {{ r.compliance_status.replace('_', ' ') }}
+                        </span>
+                    </td>
+                    <td class="no-export">
+                        <button type="button" class="btn btn-primary btn-sm"
+                            onclick="openAccModal({{ r.record_id }}, '{{ r.criterion_title|replace("'", "\\'") }}', {{ r.readiness_pct }}, '{{ r.compliance_status }}', '{{ r.current_score|replace("'", "\\'") }}', '{{ (r.notes or '')|replace("'", "\\'") }}')">
+                            Update
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="addAccModal">
+    <div class="modal-box" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3 style="margin:0;">➕ Add Accreditation / Compliance Item</h3>
+            <button type="button" class="modal-close" onclick="closeModal('addAccModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('super_head_accreditation') }}">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Body</label>
+                    <select name="body_name" class="form-control">
+                        <option value="NAAC">NAAC</option>
+                        <option value="NBA">NBA</option>
+                        <option value="NIRF">NIRF</option>
+                        <option value="ISO_21001">ISO 21001</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select name="department_id" class="form-control">
+                        <option value="">Institution-Wide</option>
+                        {% for d in departments %}
+                        <option value="{{ d.department_id }}">{{ d.department_code }} — {{ d.department_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Target Grade / Band</label>
+                    <input type="text" name="target_grade" value="A+" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Current Score</label>
+                    <input type="text" name="current_score" value="3.5 / 4.0" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Readiness %</label>
+                    <input type="number" min="0" max="100" name="readiness_pct" value="75" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Deadline Date *</label>
+                    <input type="date" name="deadline_date" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Criterion Title *</label>
+                <input type="text" name="criterion_title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Owner Name</label>
+                <input type="text" name="owner_name" value="IQAC Coordinator" class="form-control">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Audit Notes</label>
+                <textarea name="notes" rows="2" class="form-control"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addAccModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Criterion</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="editAccModal">
+    <div class="modal-box" style="max-width: 520px;">
+        <div class="modal-header">
+            <h3 style="margin:0;" id="accUpdTitle">Update Compliance Status</h3>
+            <button type="button" class="modal-close" onclick="closeModal('editAccModal')">&times;</button>
+        </div>
+        <form id="accUpdForm" method="POST" action="">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Readiness %</label>
+                    <input type="number" min="0" max="100" name="readiness_pct" id="accUpdPct" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Compliance Status</label>
+                    <select name="compliance_status" id="accUpdStatus" class="form-control">
+                        <option value="COMPLIANT">COMPLIANT</option>
+                        <option value="IN_PROGRESS">IN PROGRESS</option>
+                        <option value="ACTION_REQUIRED">ACTION REQUIRED</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Current Score / Assessment</label>
+                <input type="text" name="current_score" id="accUpdScore" class="form-control">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Audit Notes</label>
+                <textarea name="notes" id="accUpdNotes" rows="3" class="form-control"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editAccModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Compliance Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openAccModal(id, title, pct, status, score, notes) {
+    document.getElementById('accUpdTitle').textContent = title;
+    document.getElementById('accUpdForm').action = `/super-head/accreditation/update/${id}`;
+    document.getElementById('accUpdPct').value = pct;
+    document.getElementById('accUpdStatus').value = status;
+    document.getElementById('accUpdScore').value = score;
+    document.getElementById('accUpdNotes').value = notes;
+    openModal('editAccModal');
+}
+</script>
+{% endblock %}
