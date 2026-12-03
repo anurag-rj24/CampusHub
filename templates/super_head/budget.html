@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+
+{% block title %}Budget & Expenditure | CampusHub{% endblock %}
+{% block page_title %}📊 Departmental Budgets & Institutional Expenditure Control{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">🏦</div>
+        <div class="kpi-info">
+            <span class="kpi-label">FY {{ fy_filter }} Allocated</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(total_allocated) }}</span>
+            <span class="kpi-meta">Departmental Budgets</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #f59e0b; --icon-bg: rgba(245, 158, 11, 0.15); --icon-color: #f59e0b;">
+        <div class="kpi-icon-wrap">💳</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Dept Spent</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(total_dept_spent) }}</span>
+            <span class="kpi-meta">Utilized of Dept Grants</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #8b5cf6; --icon-bg: rgba(139, 92, 246, 0.15); --icon-color: #8b5cf6;">
+        <div class="kpi-icon-wrap">🧾</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total FY Expenditure</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(total_fy_expenses) }}</span>
+            <span class="kpi-meta">Including Central Operations</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Remaining Dept Balance</span>
+            <span class="kpi-value">₹{{ "{:,.0f}".format(total_allocated - total_dept_spent) }}</span>
+            <span class="kpi-meta">Available Capex Headroom</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('super_head_budget') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 180px; margin-bottom: 0;">
+            <label class="form-label">Financial Year</label>
+            <select name="fy" class="form-control">
+                <option value="2026-27" {% if fy_filter == '2026-27' %}selected{% endif %}>FY 2026-27</option>
+                <option value="2025-26" {% if fy_filter == '2025-26' %}selected{% endif %}>FY 2025-26</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Load FY</button>
+        <button type="button" class="btn btn-success" onclick="openModal('budgetModal')">➕ Set Dept Budget</button>
+        <button type="button" class="btn btn-secondary" onclick="openModal('expenseModal')">🧾 Record Expense</button>
+    </form>
+</div>
+
+<div class="glass-card" style="margin-bottom: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">🏛️ Department Budget Utilization (FY {{ fy_filter }})</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Department</th>
+                    <th>Allocated Budget</th>
+                    <th>Spent</th>
+                    <th>Remaining</th>
+                    <th>Utilization</th>
+                    <th>Status</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in budgets %}
+                <tr>
+                    <td><span class="badge badge-primary">{{ b.department_code }}</span> <strong>{{ b.department_name }}</strong></td>
+                    <td><strong>₹{{ "{:,.0f}".format(b.allocated_amount) }}</strong></td>
+                    <td>₹{{ "{:,.0f}".format(b.spent_amount) }}</td>
+                    <td style="color: var(--success);"><strong>₹{{ "{:,.0f}".format(b.remaining) }}</strong></td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <strong>{{ b.util_pct }}%</strong>
+                            <div class="progress-bar-wrap" style="width: 75px; height: 6px; margin: 0;">
+                                <div class="progress-bar-fill {% if b.util_pct > 90 %}danger{% else %}success{% endif %}" style="width: {{ b.util_pct if b.util_pct <= 100 else 100 }}%;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-success">{{ b.status }}</span></td>
+                    <td style="font-size: 0.8rem; color: var(--text-secondary);">{{ b.notes or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">🧾 Institutional Expenditure Ledger (FY {{ fy_filter }})</h3>
+        <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('expense-table', 'institutional_expenses_{{ fy_filter }}.csv')">📥 Export CSV</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="expense-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Category</th>
+                    <th>Title / Description</th>
+                    <th>Department</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in expenses %}
+                <tr>
+                    <td>#EXP-{{ e.expense_id }}</td>
+                    <td><span class="badge badge-secondary">{{ e.category.replace('_', ' ') }}</span></td>
+                    <td><strong>{{ e.title }}</strong></td>
+                    <td><span class="badge badge-primary">{{ e.department_code }}</span></td>
+                    <td><strong>₹{{ "{:,.0f}".format(e.amount) }}</strong></td>
+                    <td>{{ e.expense_date }}</td>
+                    <td><span class="badge {% if e.status == 'PAID' %}badge-success{% elif e.status == 'APPROVED' %}badge-primary{% else %}badge-warning{% endif %}">{{ e.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="budgetModal">
+    <div class="modal-box" style="max-width: 520px;">
+        <div class="modal-header">
+            <h3 style="margin:0;">🏦 Allocate / Update Department Budget</h3>
+            <button type="button" class="modal-close" onclick="closeModal('budgetModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('super_head_budget') }}">
+            <div class="form-group">
+                <label class="form-label">Department</label>
+                <select name="department_id" class="form-control" required>
+                    {% for d in departments %}
+                    <option value="{{ d.department_id }}">{{ d.department_code }} — {{ d.department_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Financial Year</label>
+                    <select name="financial_year" class="form-control">
+                        <option value="2026-27">2026-27</option>
+                        <option value="2025-26">2025-26</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Allocated Amount (₹)</label>
+                    <input type="number" step="10000" name="allocated_amount" value="2000000" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notes / Mandate</label>
+                <input type="text" name="notes" class="form-control" placeholder="Lab equipment & research capex">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('budgetModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Approve Budget</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="expenseModal">
+    <div class="modal-box" style="max-width: 560px;">
+        <div class="modal-header">
+            <h3 style="margin:0;">🧾 Record Institutional Expense</h3>
+            <button type="button" class="modal-close" onclick="closeModal('expenseModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('super_head_add_expense') }}">
+            <div class="form-group">
+                <label class="form-label">Expense Title *</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select name="category" class="form-control">
+                        <option value="INFRASTRUCTURE">INFRASTRUCTURE</option>
+                        <option value="LAB_EQUIPMENT">LAB EQUIPMENT</option>
+                        <option value="RESEARCH_GRANT">RESEARCH GRANT</option>
+                        <option value="UTILITIES">UTILITIES</option>
+                        <option value="ACADEMIC_EVENTS">ACADEMIC EVENTS</option>
+                        <option value="SCHOLARSHIPS">SCHOLARSHIPS</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select name="department_id" class="form-control">
+                        <option value="">Central Institution</option>
+                        {% for d in departments %}
+                        <option value="{{ d.department_id }}">{{ d.department_code }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Amount (₹) *</label>
+                    <input type="number" step="500" name="amount" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Financial Year</label>
+                    <select name="financial_year" class="form-control">
+                        <option value="2026-27">2026-27</option>
+                        <option value="2025-26">2025-26</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="expense_date" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-control">
+                        <option value="PAID">PAID</option>
+                        <option value="APPROVED">APPROVED</option>
+                        <option value="PENDING">PENDING</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('expenseModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Record Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
