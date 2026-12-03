@@ -213,16 +213,49 @@
                     <a href="{{ url_for('super_head_dashboard') }}" class="nav-link {% if request.path == '/super-head' or request.path == '/super-head/dashboard' %}active{% endif %}">
                         <span class="icon">💎</span> Executive KPI Hub
                     </a>
-                    <a href="{{ url_for('super_head_departments') }}" class="nav-link {% if request.path == '/super-head/departments' %}active{% endif %}">
+                    <a href="{{ url_for('super_head_performance') }}" class="nav-link {% if request.path.startswith('/super-head/performance') %}active{% endif %}">
+                        <span class="icon">📈</span> Institutional Performance
+                    </a>
+                    <a href="{{ url_for('super_head_departments') }}" class="nav-link {% if request.path.startswith('/super-head/departments') %}active{% endif %}">
                         <span class="icon">🏛️</span> Departments
                     </a>
-                    <a href="{{ url_for('super_head_admins') }}" class="nav-link {% if request.path == '/super-head/admins' %}active{% endif %}">
+                    <a href="{{ url_for('super_head_admins') }}" class="nav-link {% if request.path.startswith('/super-head/admins') %}active{% endif %}">
                         <span class="icon">🛡️</span> Administrators
                     </a>
-                    <a href="{{ url_for('super_head_audit_logs') }}" class="nav-link {% if request.path == '/super-head/audit-logs' %}active{% endif %}">
+                    <a href="{{ url_for('super_head_approvals') }}" class="nav-link {% if request.path.startswith('/super-head/approvals') %}active{% endif %}">
+                        <span class="icon">✅</span> Executive Approvals
+                    </a>
+
+                    <div class="menu-section-label">Strategy & Governance</div>
+                    <a href="{{ url_for('super_head_strategic_planning') }}" class="nav-link {% if request.path.startswith('/super-head/strategic-planning') %}active{% endif %}">
+                        <span class="icon">🎯</span> Strategic Planning
+                    </a>
+                    <a href="{{ url_for('super_head_policies') }}" class="nav-link {% if request.path.startswith('/super-head/policies') %}active{% endif %}">
+                        <span class="icon">📜</span> Policy & Governance
+                    </a>
+                    <a href="{{ url_for('super_head_accreditation') }}" class="nav-link {% if request.path.startswith('/super-head/accreditation') %}active{% endif %}">
+                        <span class="icon">🏅</span> Accreditation & Compliance
+                    </a>
+                    <a href="{{ url_for('super_head_meetings') }}" class="nav-link {% if request.path.startswith('/super-head/meetings') %}active{% endif %}">
+                        <span class="icon">🤝</span> Board & Meetings
+                    </a>
+
+                    <div class="menu-section-label">Financial Oversight</div>
+                    <a href="{{ url_for('super_head_finance') }}" class="nav-link {% if request.path.startswith('/super-head/finance') %}active{% endif %}">
+                        <span class="icon">💰</span> Financial Overview
+                    </a>
+                    <a href="{{ url_for('super_head_budget') }}" class="nav-link {% if request.path.startswith('/super-head/budget') %}active{% endif %}">
+                        <span class="icon">📊</span> Budget & Expenditure
+                    </a>
+
+                    <div class="menu-section-label">Security & System Control</div>
+                    <a href="{{ url_for('super_head_audit_logs') }}" class="nav-link {% if request.path.startswith('/super-head/audit-logs') %}active{% endif %}">
                         <span class="icon">🔍</span> System Audit Logs
                     </a>
-                    <a href="{{ url_for('super_head_diagnostics') }}" class="nav-link {% if request.path == '/super-head/diagnostics' %}active{% endif %}">
+                    <a href="{{ url_for('super_head_security') }}" class="nav-link {% if request.path.startswith('/super-head/security') %}active{% endif %}">
+                        <span class="icon">🚨</span> Risk & Security Center
+                    </a>
+                    <a href="{{ url_for('super_head_diagnostics') }}" class="nav-link {% if request.path.startswith('/super-head/diagnostics') %}active{% endif %}">
                         <span class="icon">💾</span> Diagnostics & Health
                     </a>
                 {% endif %}
