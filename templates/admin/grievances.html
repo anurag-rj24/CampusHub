@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Grievances & Complaints | CampusHub{% endblock %}
+{% block page_title %}🎧 Institutional Grievances & Resolution Desk{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">🎧</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Grievances</span>
+            <span class="kpi-value">{{ summary.total or 0 }}</span>
+            <span class="kpi-meta">Student & Faculty Tickets</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #ef4444; --icon-bg: rgba(239, 68, 68, 0.15); --icon-color: #ef4444;">
+        <div class="kpi-icon-wrap">🚨</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Open Queue</span>
+            <span class="kpi-value">{{ summary.open_cnt or 0 }}</span>
+            <span class="kpi-meta">Needs Triage / Assignment</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #f59e0b; --icon-bg: rgba(245, 158, 11, 0.15); --icon-color: #f59e0b;">
+        <div class="kpi-icon-wrap">⚙️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">In Progress</span>
+            <span class="kpi-value">{{ summary.in_progress_cnt or 0 }}</span>
+            <span class="kpi-meta">Departmental Action Underway</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Resolved</span>
+            <span class="kpi-value">{{ summary.resolved_cnt or 0 }}</span>
+            <span class="kpi-meta">Closed & Addressed</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-top: 24px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('admin_grievances') }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+        <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-control">
+                <option value="">All Statuses</option>
+                {% for st in ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] %}
+                <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st.replace('_', ' ') }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 140px; margin-bottom: 0;">
+            <label class="form-label">Priority</label>
+            <select name="priority" class="form-control">
+                <option value="">All Priorities</option>
+                {% for pr in ['URGENT', 'HIGH', 'MEDIUM', 'LOW'] %}
+                <option value="{{ pr }}" {% if priority_filter == pr %}selected{% endif %}>{{ pr }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; min-width: 160px; margin-bottom: 0;">
+            <label class="form-label">Assigned Department</label>
+            <select name="department_id" class="form-control">
+                <option value="">All Departments</option>
+                {% for d in departments %}
+                <option value="{{ d.department_id }}" {% if dept_filter == d.department_id|string %}selected{% endif %}>{{ d.department_code }} — {{ d.department_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('admin_grievances') }}" class="btn btn-secondary">Reset</a>
+    </form>
+</div>
+
+<div class="glass-card">
+    <div class="card-header">
+        <h3 class="card-title">📋 Grievances & Complaints Ledger ({{ grievances|length }})</h3>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="Search grievances..." class="form-control" style="width: 210px; padding: 6px 12px; font-size: 0.85rem;" data-table-search="grievances-table">
+            <button class="btn btn-secondary btn-sm" onclick="exportTableToCSV('grievances-table', 'grievances_report.csv')">📥 Export CSV</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="grievances-table">
+            <thead>
+                <tr>
+                    <th>Ticket</th>
+                    <th>Complainant</th>
+                    <th>Category & Priority</th>
+                    <th>Subject & Details</th>
+                    <th>Assigned Dept / Owner</th>
+                    <th>Status</th>
+                    <th class="no-export">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in grievances %}
+                <tr>
+                    <td><strong>#TKT-{{ g.ticket_id }}</strong></td>
+                    <td>
+                        <strong>{{ g.first_name }} {{ g.last_name }}</strong><br>
+                        <span class="badge {% if g.role == 'FACULTY' %}badge-secondary{% else %}badge-primary{% endif %}" style="font-size: 0.7rem;">{{ g.role }}</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-secondary">{{ g.category }}</span><br>
+                        <span class="badge {% if g.priority in ['URGENT', 'HIGH'] %}badge-danger{% elif g.priority == 'MEDIUM' %}badge-warning{% else %}badge-primary{% endif %}" style="margin-top: 4px; font-size: 0.7rem;">{{ g.priority }}</span>
+                    </td>
+                    <td style="max-width: 260px;">
+                        <strong>{{ g.subject }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-secondary);">{{ g.description }}</span>
+                        {% if g.admin_response %}
+                        <div style="margin-top: 4px; font-size: 0.76rem; color: var(--success);"><strong>Resolution:</strong> {{ g.admin_response }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if g.assigned_dept_code %}
+                            <span class="badge badge-primary">{{ g.assigned_dept_code }}</span>
+                        {% else %}
+                            <span class="badge badge-warning">Unassigned</span>
+                        {% endif %}
+                        {% if g.assigned_to %}<br><span style="font-size: 0.76rem; color: var(--text-secondary);">{{ g.assigned_to }}</span>{% endif %}
+                    </td>
+                    <td>
+                        <span class="badge {% if g.status in ['RESOLVED', 'CLOSED'] %}badge-success{% elif g.status == 'IN_PROGRESS' %}badge-primary{% else %}badge-danger{% endif %}">
+                            {{ g.status.replace('_', ' ') }}
+                        </span>
+                    </td>
+                    <td class="no-export">
+                        <button type="button" class="btn btn-primary btn-sm"
+                            onclick="openGrievanceModal({{ g.ticket_id }}, '{{ g.subject|replace("'", "\\'") }}', '{{ g.status }}', '{{ g.assigned_department_id or '' }}', '{{ (g.assigned_to or '')|replace("'", "\\'") }}', '{{ (g.admin_response or '')|replace("'", "\\'") }}')">
+                            Assign / Resolve
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="text-align:center; color: var(--text-muted); padding: 24px;">No grievances match the current filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="grievanceModal">
+    <div class="modal-box" style="max-width: 560px;">
+        <div class="modal-header">
+            <h3 style="margin:0;" id="grievModalTitle">Assign & Update Grievance</h3>
+            <button type="button" class="modal-close" onclick="closeModal('grievanceModal')">&times;</button>
+        </div>
+        <form id="grievanceForm" method="POST" action="">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Resolution Status</label>
+                    <select name="status" id="grievStatus" class="form-control">
+                        <option value="OPEN">OPEN</option>
+                        <option value="IN_PROGRESS">IN PROGRESS</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="CLOSED">CLOSED</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Assign Department</label>
+                    <select name="assigned_department_id" id="grievDept" class="form-control">
+                        <option value="">-- Unassigned --</option>
+                        {% for d in departments %}
+                        <option value="{{ d.department_id }}">{{ d.department_code }} — {{ d.department_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Assigned Officer / Cell</label>
+                <input type="text" name="assigned_to" id="grievOwner" class="form-control" placeholder="e.g. Dr. Priya Nair (HOD CSE) / IT Support">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Official Response / Resolution Note</label>
+                <textarea name="admin_response" id="grievResponse" rows="3" class="form-control" placeholder="Enter action taken or resolution notes..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('grievanceModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openGrievanceModal(id, subject, status, deptId, owner, resp) {
+    document.getElementById('grievModalTitle').textContent = `🎧 Ticket #TKT-${id} — ${subject}`;
+    document.getElementById('grievanceForm').action = `/admin/grievances/update/${id}`;
+    document.getElementById('grievStatus').value = status;
+    document.getElementById('grievDept').value = deptId;
+    document.getElementById('grievOwner').value = owner;
+    document.getElementById('grievResponse').value = resp;
+    openModal('grievanceModal');
+}
+</script>
+{% endblock %}
