@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Policy & Governance | CampusHub{% endblock %}
+{% block page_title %}📜 Institutional Policy & Governance Registry{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: #4f46e5; --icon-bg: rgba(79, 70, 229, 0.15); --icon-color: #4f46e5;">
+        <div class="kpi-icon-wrap">📜</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Total Policies</span>
+            <span class="kpi-value">{{ summary.total }}</span>
+            <span class="kpi-meta">Institutional Mandates</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #10b981; --icon-bg: rgba(16, 185, 129, 0.15); --icon-color: #10b981;">
+        <div class="kpi-icon-wrap">✅</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Active Policies</span>
+            <span class="kpi-value">{{ summary.active }}</span>
+            <span class="kpi-meta">Enforced Across Campus</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #f59e0b; --icon-bg: rgba(245, 158, 11, 0.15); --icon-color: #f59e0b;">
+        <div class="kpi-icon-wrap">🔎</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Under Review</span>
+            <span class="kpi-value">{{ summary.under_review }}</span>
+            <span class="kpi-meta">Scheduled Amendments</span>
+        </div>
+    </div>
+    <div class="kpi-card" style="--card-accent: #06b6d4; --icon-bg: rgba(6, 182, 212, 0.15); --icon-color: #06b6d4;">
+        <div class="kpi-icon-wrap">✍️</div>
+        <div class="kpi-info">
+            <span class="kpi-label">Acknowledgements</span>
+            <span class="kpi-value">{{ summary.acknowledgements }}</span>
+            <span class="kpi-meta">Verified Sign-Offs</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-top: 24px;">
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">➕ Publish Institutional Policy</h3>
+        </div>
+        <form method="POST" action="{{ url_for('super_head_policies') }}">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Policy Code *</label>
+                    <input type="text" name="policy_code" class="form-control" placeholder="e.g. POL-AI-05" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select name="category" class="form-control">
+                        <option value="ACADEMIC">ACADEMIC</option>
+                        <option value="GOVERNANCE">GOVERNANCE</option>
+                        <option value="IT_SECURITY">IT SECURITY</option>
+                        <option value="FINANCE">FINANCE</option>
+                        <option value="HR_COMPLIANCE">HR COMPLIANCE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Version</label>
+                    <input type="text" name="version" value="v1.0" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Effective Date</label>
+                    <input type="date" name="effective_date" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Policy Title *</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Next Review Due Date</label>
+                <input type="date" name="review_due_date" value="2027-06-30" class="form-control">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Policy Summary & Mandate *</label>
+                <textarea name="summary" rows="3" class="form-control" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">📜 Publish Policy</button>
+        </form>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">📋 Active Governance Policies ({{ policies|length }})</h3>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for p in policies %}
+            <div style="padding: 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                    <div>
+                        <span class="badge badge-primary">{{ p.policy_code }}</span>
+                        <span class="badge badge-secondary">{{ p.category }}</span>
+                        <span class="badge badge-secondary">{{ p.version }}</span>
+                        <h4 style="margin: 6px 0 4px 0;">{{ p.title }}</h4>
+                    </div>
+                    <span class="badge {% if p.status == 'ACTIVE' %}badge-success{% elif p.status == 'UNDER_REVIEW' %}badge-warning{% else %}badge-secondary{% endif %}">{{ p.status.replace('_', ' ') }}</span>
+                </div>
+                <p style="font-size: 0.84rem; color: var(--text-secondary); margin: 6px 0 10px 0;">{{ p.summary }}</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.78rem; color: var(--text-muted);">
+                    <span>Effective: {{ p.effective_date }} • Review: {{ p.review_due_date }} • Acks: {{ p.acknowledgement_count }}</span>
+                    <form method="POST" action="{{ url_for('super_head_policy_status', policy_id=p.policy_id) }}" style="display: flex; gap: 6px; margin:0;">
+                        <select name="status" class="form-control" style="padding: 3px 8px; font-size: 0.76rem; width: auto;">
+                            <option value="ACTIVE" {% if p.status == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
+                            <option value="UNDER_REVIEW" {% if p.status == 'UNDER_REVIEW' %}selected{% endif %}>UNDER REVIEW</option>
+                            <option value="DRAFT" {% if p.status == 'DRAFT' %}selected{% endif %}>DRAFT</option>
+                        </select>
+                        <button type="submit" class="btn btn-secondary btn-sm">Set</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
