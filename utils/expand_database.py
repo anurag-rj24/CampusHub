@@ -149,7 +149,7 @@ def expand_db():
     # --- POPULATE SEED DATA ---
 
     # Check student
-    cur.execute("SELECT student_id, user_id FROM student WHERE user_id = 1")
+    cur.execute("SELECT student_id, user_id FROM student ORDER BY student_id ASC LIMIT 1")
     stu = cur.fetchone()
     if stu:
         sid = stu['student_id']
