@@ -4,9 +4,7 @@
 {% block page_title %}📖 Digital University Library & Research Vault{% endblock %}
 
 {% block content %}
-<!-- Top Library Statistics & Quota Bar -->
 <div class="kpi-grid" style="margin-bottom: 24px;">
-    <!-- KPI 1: Borrow Quota -->
     <div class="kpi-card" style="--card-accent: #6366f1;">
         <div class="kpi-icon-wrap" style="background: rgba(99, 102, 241, 0.15); color: #6366f1;">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -26,7 +24,6 @@
         </div>
     </div>
 
-    <!-- KPI 2: Active Borrowed Books -->
     <div class="kpi-card" style="--card-accent: #10b981;">
         <div class="kpi-icon-wrap" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -41,7 +38,6 @@
         </div>
     </div>
 
-    <!-- KPI 3: Digital Vault Collection -->
     <div class="kpi-card" style="--card-accent: #06b6d4;">
         <div class="kpi-icon-wrap" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -58,7 +54,6 @@
     </div>
 </div>
 
-<!-- Active Issued Books Ledger -->
 <div class="glass-card" style="margin-bottom: 28px; border-left: 4px solid var(--primary);">
     <div class="card-header">
         <h3 class="card-title" style="display: flex; align-items: center; gap: 8px;">
@@ -147,7 +142,6 @@
     {% endif %}
 </div>
 
-<!-- Library Catalog & Search Finder -->
 <div class="glass-card">
     <div class="card-header" style="flex-wrap: wrap; gap: 14px;">
         <div>
@@ -159,7 +153,6 @@
         </div>
     </div>
 
-    <!-- Category Filter Chips -->
     <div class="filter-chips-bar" style="margin-top: 10px; margin-bottom: 22px;">
         <button class="filter-chip active" onclick="filterBookCategory('all', this)">All Titles</button>
         <button class="filter-chip" onclick="filterBookCategory('Computer Science', this)">Computer Science</button>
@@ -214,9 +207,6 @@
     </div>
 </div>
 
-<!-- ======================================================== -->
-<!-- INTERACTIVE DIGITAL E-BOOK READER MODAL                  -->
-<!-- ======================================================== -->
 <div id="ebookReaderModal" class="modal-overlay">
     <div class="modal-box" style="max-width: 800px; max-height: 90vh; display: flex; flex-direction: column;">
         <div class="modal-header">

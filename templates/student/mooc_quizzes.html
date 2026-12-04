@@ -4,7 +4,6 @@
 {% block page_title %}🌐 MOOC Certifications & Interactive Assessment Center{% endblock %}
 
 {% block content %}
-<!-- Top KPI summary -->
 <div class="kpi-grid">
     <div class="kpi-card" style="--card-accent: #06b6d4;">
         <div class="kpi-icon-wrap" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">
@@ -40,7 +39,6 @@
     </div>
 </div>
 
-<!-- MOOC Online Courses Section -->
 <div class="glass-card" style="margin-top: 24px;">
     <div class="card-header">
         <div>
@@ -99,7 +97,6 @@
     </div>
 </div>
 
-<!-- Interactive Quiz Assessment Center -->
 <div class="glass-card" style="margin-top: 24px;">
     <div class="card-header">
         <div>
@@ -135,7 +132,6 @@
     </div>
 </div>
 
-<!-- Quiz Attempt History -->
 <div class="glass-card" style="margin-top: 24px;">
     <div class="card-header">
         <div>
@@ -176,9 +172,6 @@
     </div>
 </div>
 
-<!-- ======================================================== -->
-<!-- 1. INTERACTIVE COURSE LMS & CONTENT VIEWER MODAL         -->
-<!-- ======================================================== -->
 <div id="courseLmsModal" class="modal-overlay">
     <div class="modal-box" style="max-width: 820px; max-height: 90vh; display: flex; flex-direction: column;">
         <div class="modal-header">
@@ -191,7 +184,6 @@
         </div>
 
         <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;">
-            <!-- Interactive Video Stream -->
             <div style="background: #000; height: 260px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; position: relative; border: 1px solid var(--border-color);">
                 <div style="text-align: center; color: #94a3b8;">
                     <div style="font-size: 3rem; margin-bottom: 6px;">🎬</div>
@@ -200,7 +192,6 @@
                 </div>
             </div>
 
-            <!-- Course Modules Checklist -->
             <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 18px;">
                 <h4 style="font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 12px;">Curriculum Syllabus & Progress</h4>
                 
@@ -230,9 +221,6 @@
     </div>
 </div>
 
-<!-- ======================================================== -->
-<!-- 2. LIVE INTERACTIVE ONLINE EXAM & QUIZ MODAL             -->
-<!-- ======================================================== -->
 <div id="liveQuizModal" class="modal-overlay">
     <div class="modal-box" style="max-width: 680px;">
         <div class="modal-header">
@@ -246,7 +234,6 @@
             </div>
         </div>
 
-        <!-- Quiz Question Engine -->
         <form id="liveQuizForm" method="POST" action="" onsubmit="event.preventDefault(); submitLiveQuiz();">
             <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px; margin-bottom: 18px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
@@ -293,9 +280,6 @@
     </div>
 </div>
 
-<!-- ======================================================== -->
-<!-- 3. VERIFIED DIGITAL CERTIFICATE MODAL                    -->
-<!-- ======================================================== -->
 <div id="certificateModal" class="modal-overlay">
     <div class="modal-box" style="max-width: 650px; text-align: center;">
         <div class="modal-header" style="justify-content: flex-end;">
