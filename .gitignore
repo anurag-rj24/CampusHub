@@ -9,6 +9,7 @@ __pycache__/
 # Environment variables / secrets
 .env
 .env.*
+!.env.example
 
 # Development/reference files containing database or password information
 db.txt
