@@ -1,12 +1,5 @@
-import mysql.connector
+from configs.database import get_db
 
 
 def create_connection():
-    connection = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="Anu6421@#rag",
-        database="CampusHub"
-    )
-
-    return connection
+    return get_db()
