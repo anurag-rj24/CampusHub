@@ -1,185 +1,144 @@
-📌 Problem Statement – CampusHub
+# CampusHub — University ERP & Academic Governance Portal
 
-Universities and educational institutions handle large volumes of data related to students, faculty, administration, and academic activities. In many institutions, these operations are either manual or managed using multiple disconnected systems, leading to inefficiencies, data inconsistency, lack of transparency, and security concerns.
+A role-based University Enterprise Resource Planning (ERP) web platform built with **Python, Flask, and MySQL**. CampusHub unifies academic operations, student self-service, faculty teaching workflows, institutional administration, and executive oversight under strict role-based access control.
 
-Students often face difficulty in accessing consolidated information such as their profiles, attendance records, academic results, and leave application status. Faculty members require efficient tools to manage attendance, upload marks, and approve student requests, while administrators need centralized control over user management and system reports. Additionally, higher authorities require visibility into system activities to ensure accountability and security.
+---
 
-Most existing solutions are either:
+## Project Overview (For Non-Technical Readers)
 
-Too complex for small institutions, or
-Do not provide clear role-based access control, or
-Lack security features such as password protection and activity tracking.
+Universities commonly juggle disconnected spreadsheets and portals for attendance, internal marks, fee receipts, leave approvals, placement drives, and compliance tracking. CampusHub replaces these fragmented workflows with a single, centralized system tailored to four distinct institutional roles:
 
-There is a need for a centralized, secure, and role-based university portal that provides controlled access to information and operations based on user roles, while maintaining scalability for future enhancements.
+- **Students** view attendance percentages, LCA/mid-term/end-term marks, exam hall tickets, fee payment receipts, class timetables, CBCS electives, digital library records, study materials, and placement eligibility.
+- **Faculty** manage assigned courses, record daily lecture/lab attendance, enter LCA 1/2/3 and exam marks, publish quizzes and study materials, schedule online live classes, and review student leave requests.
+- **Administrators** run day-to-day campus operations: student enrollment, faculty onboarding and subject allocation, department/HOD management, campus-wide attendance shortage monitoring, master timetables, examination schedules, centralized leave approvals, grievance triage, placement drives, and system settings.
+- **Super Head (Executive Leadership)** oversees institution-wide KPIs without daily operational clutter: department performance benchmarks, executive proposal approvals, strategic goals, institutional policies, NAAC/NBA accreditation readiness, board meeting minutes, live fee/payroll/budget oversight, and security risk monitoring.
 
-🎯 Proposed Solution
+---
 
-The proposed system, CampusHub, is a console-based University Management Portal designed using C++, applying Object-Oriented Programming (OOP), Data Structures & Algorithms (DSA), and SQL-based database management concepts.
+## Architecture (For Technical Reviewers)
 
-CampusHub provides:
+CampusHub follows a **Modular Layered Architecture** separating HTTP routing, access-control middleware, domain models, business services, database configuration, and presentation templates:
 
-A single platform for students, faculty, administrators, and system heads
-Role-based dashboards ensuring users can only access features relevant to their responsibilities
-Secure authentication using password hashing
-Audit logging to track critical system activities for accountability
+1. **Application Entrypoint (`app.py`)**: Initializes the Flask application, registers global context processors, error handlers, and modular route groups.
+2. **Configuration (`configs/`)**: Centralizes environment-driven database connection settings (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`).
+3. **Middlewares (`middlewares/`)**: Enforces session authentication and strict role authorization (`login_required`), injects template globals, hooks audit logging (`log_audit`), and handles `404`/`500` responses.
+4. **Routes (`routes/`)**: Domain-separated route modules (`auth_routes`, `student_routes`, `faculty_routes`, `admin_routes`, `super_head_routes`, `campus_routes`).
+5. **Models & Services (`models/`, `services/`)**: Object-oriented entity definitions and reusable database query/audit services shared across web and console (`main.py`) entrypoints.
+6. **Utilities (`utils/`)**: Idempotent MySQL schema bootstrapper and seeder (`init_schema.py`, `expand_database.py`), bcrypt password hashing (`password.py`), input validation (`validators.py`), analytics (`analytics.py`), and CSV export (`export_helper.py`).
 
-The system is designed with a modular architecture so that it can be extended into a GUI-based or mobile application in the future without major restructuring.
+### Directory Structure
 
-👥 User Roles Covered
-Student
-View personal profile
-View attendance and academic results
-Apply for leave and track leave status
-Faculty
-View assigned subjects and student lists
-Mark attendance and upload marks
-Approve student leave requests
-Admin
-Manage student and faculty accounts
-View user information and generate reports
-Oversee operational activities
-Super Head
-Manage administrator accounts
-View complete system reports
-Access audit logs
-Perform system-level operations such as database backup
+```text
+CampusHub/
+├── app.py                      # Flask application factory & entrypoint
+├── main.py                     # Console portal entrypoint
+├── requirements.txt            # Python dependencies
+├── .env.example                # Environment variable template
+├── README.md                   # Project overview & architecture
+├── SETUP.md                    # Local installation & database setup guide
+├── API_GUIDE.md                # Portal route & endpoint reference
+├── configs/
+│   └── database.py             # Environment-aware MySQL connection config
+├── middlewares/
+│   ├── auth_middleware.py      # RBAC decorator, context processor & audit helper
+│   └── error_middleware.py     # Global 404/500 handlers
+├── routes/
+│   ├── auth_routes.py          # Gateway, login, OTP password reset, logout
+│   ├── student_routes.py       # Student academic, fee, library & placement routes
+│   ├── faculty_routes.py       # Faculty teaching, attendance, grading & material routes
+│   ├── admin_routes.py         # Admin operations, monitoring, approvals & settings
+│   ├── super_head_routes.py    # Executive KPIs, strategy, finance, compliance & security
+│   └── campus_routes.py        # Shared Lost & Found repository
+├── models/                     # Domain entity classes
+├── services/                   # Reusable business & audit services
+├── database/                   # Connection bridge & reference SQL schema
+├── utils/                      # Schema initializer, seeders, bcrypt, validators, CSV
+├── templates/                  # Jinja2 UI views grouped by portal role
+└── static/                     # CSS themes (dark/light) & client-side JavaScript
+```
 
+### Entity-Relationship (ER) Diagram
 
+```mermaid
+erDiagram
+    USERS ||--o| STUDENT : "has profile"
+    USERS ||--o| FACULTY : "has profile"
+    USERS ||--o| ADMIN : "has profile"
+    USERS ||--o| SUPER_HEAD : "has profile"
+    USERS ||--o{ AUDIT_LOG : "generates"
+    USERS ||--o{ LEAVE_REQUEST : "submits"
 
-🔐 Key Challenges Addressed
-Data Security: Prevents storage of plain-text passwords using hashing techniques
-Access Control: Ensures strict role-based permissions
-Transparency: Audit logs provide traceability of system actions
-Scalability: Object-oriented design allows future expansion to GUI or mobile platforms
+    DEPARTMENT ||--o{ STUDENT : "enrolls"
+    DEPARTMENT ||--o{ FACULTY : "employs"
+    DEPARTMENT ||--o{ COURSE : "offers"
+    DEPARTMENT ||--o{ SUBJECT : "teaches"
+    DEPARTMENT ||--o{ DEPARTMENT_BUDGET : "allocates"
 
+    STUDENT ||--o{ ATTENDANCE : "records"
+    STUDENT ||--o{ MARKS : "receives"
+    STUDENT ||--o{ STUDENT_FEE : "billed"
+    STUDENT ||--o{ STUDENT_APPLICATION : "applies"
 
+    COMPANY ||--o{ DRIVE : "hosts"
+    DRIVE ||--o{ STUDENT_APPLICATION : "receives"
+```
 
-✅ Expected Outcome
+### Request Flow Architecture
 
-The CampusHub system aims to:
+```mermaid
+classDiagram
+    class AppEntrypoint {
+        +create_app()
+    }
+    class AuthMiddleware {
+        +login_required(roles)
+        +inject_global_data()
+        +log_audit(user_id, action, table, record_id, desc)
+    }
+    class RouteModules {
+        +register_auth_routes(app)
+        +register_student_routes(app)
+        +register_faculty_routes(app)
+        +register_admin_routes(app)
+        +register_super_head_routes(app)
+        +register_campus_routes(app)
+    }
+    class DatabaseConfig {
+        +get_db_config()
+        +get_db()
+    }
+    class AuditService {
+        +log_action(...)
+    }
 
-Simplify university data management
-Reduce manual effort and errors
-Improve accessibility of academic information
-Demonstrate practical application of C++, OOP, DSA, and SQL concepts
-Serve as a resume-worthy project suitable for internships and placement opportunities
+    AppEntrypoint --> AuthMiddleware : registers
+    AppEntrypoint --> RouteModules : mounts
+    RouteModules --> AuthMiddleware : enforces RBAC
+    RouteModules --> DatabaseConfig : queries MySQL
+    AuthMiddleware --> AuditService : persists trail
+```
 
+---
 
-🔥 Why This Problem Statement is STRONG
+## Technology Stack
 
-✔ Real-world relevance
-✔ Clear problem → solution mapping
-✔ Mentions security, scalability, and roles
-✔ Sounds professional and industry-aligned
+- **Backend**: Python 3.12+, Flask 3.0.3
+- **Database**: MySQL 8.0 (InnoDB, parameterized SQL via `mysql-connector-python`)
+- **Security**: Salted `bcrypt` password hashing, role-locked session authentication, immutable audit & security event logging
+- **Frontend**: Server-rendered Jinja2 templates, Chart.js analytics, responsive Dark/Light theme CSS, and CSV export utilities
 
+---
 
+## Documentation & Setup
 
+- **[Installation & Setup Guide](./SETUP.md)** — Prerequisites, `.env` configuration, MySQL schema initialization, and running the server locally.
+- **[Route & Endpoint Reference](./API_GUIDE.md)** — Complete breakdown of authentication, Student, Faculty, Admin, and Super Head routes.
 
+### Demo Accounts (Seeded Password: `test123`)
 
-
-
-
-
-
-
-
-Project Objective
-
-Design and implement a console-based, role-based university management system named CampusHub using C++, Object-Oriented Programming (OOP) principles, Data Structures and Algorithms (DSA), and SQL-based persistent storage, with a scalable architecture that allows future migration to GUI or mobile applications.
-
-System Description
-
-CampusHub is a centralized system that manages academic and administrative data for a university. The system supports multiple user roles, each with strictly defined permissions, and ensures secure authentication and activity tracking.
-
-The system operates via a menu-driven console interface and interacts with a relational database to store and retrieve data.
-
-User Roles and Access Control
-Roles
-Student
-Faculty
-Admin
-SuperHead (highest privilege)
-
-Each role must inherit from a common base user type and must only access features explicitly permitted to that role.
-
-Functional Requirements
-Authentication
-Users must log in using a username and password.
-Passwords must be stored and verified using hashing, not plain text.
-On successful login, the system must identify the user role and redirect to the appropriate dashboard.
-Student Capabilities
-View personal profile (read-only)
-View attendance records
-View academic results
-Submit leave requests
-View leave request status
-Faculty Capabilities
-View personal profile
-View assigned subjects
-View enrolled students
-Mark and update attendance
-Upload or update student marks
-Approve or reject student leave requests
-Admin Capabilities
-Create, update, and remove student and faculty user accounts
-View all registered users
-Generate operational reports
-SuperHead Capabilities
-Create, update, and remove admin accounts
-View complete system reports
-View audit logs
-Perform system-level actions such as database backup
-Audit Logging
-The system must record critical actions including:
-User login and logout
-User creation and deletion
-Attendance updates
-Marks updates
-Each log entry must include:
-Timestamp
-User role
-Action description
-Audit logs must only be accessible by SuperHead.
-Data Management
-Persistent storage must be implemented using SQL.
-The system must maintain tables for:
-Users
-Roles
-Attendance
-Marks
-Leave requests
-Audit logs
-Non-Functional Requirements
-Security
-No plain-text passwords
-Role-based authorization enforcement
-Restricted access to sensitive operations
-Scalability
-Code must follow modular and object-oriented design
-Business logic must be independent of UI logic
-Design should allow future GUI/mobile front-end integration
-Performance
-Use efficient data structures where applicable
-Aim for constant-time lookups for authentication and role validation
-Constraints
-Initial implementation must be console-based
-Primary language: C++
-Time allocation: 1–2 hours per day
-GUI and mobile app implementation are out of scope for the initial phase
-Expected Output
-
-A working, menu-driven console application that:
-
-Demonstrates secure authentication
-Enforces role-based access
-Persists data using SQL
-Logs system activities
-Is suitable for internship and placement evaluation
-Evaluation Criteria
-Correct implementation of role hierarchy
-Secure handling of authentication
-Clean OOP design and modular structure
-Logical menu navigation
-Extendability to future interfaces
-
-<!-- CampusHub College Management System -->
+| Role | Email | Portal Scope |
+| :--- | :--- | :--- |
+| **Student** | `student@campushub.com` | Attendance, Marks, Fees, CBCS, Library, Placements, Leaves |
+| **Faculty** | `faculty@campushub.com` | Timetable, Attendance Marking, LCA 1/2/3 Grading, Quizzes, Materials |
+| **Admin** | `admin@campushub.com` | Student/Faculty/Dept Ops, Attendance Monitor, Timetable, Exams, Leaves |
+| **Super Head** | `director@campushub.com` | Executive KPIs, Approvals, Strategy, Policy, NAAC/NBA, Finance, Security |
