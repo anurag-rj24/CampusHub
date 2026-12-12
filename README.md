@@ -1,30 +1,30 @@
 # CampusHub — University ERP & Academic Governance Portal
 
-A role-based University Enterprise Resource Planning (ERP) web platform built with **Python, Flask, and MySQL**. CampusHub unifies academic operations, student self-service, faculty teaching workflows, institutional administration, and executive oversight under strict role-based access control.
+A role-based University ERP web platform built with **Python, Flask, and MySQL** for academic, administrative, and executive operations.
 
 ---
 
-## Project Overview (For Non-Technical Readers)
+## Project Overview
 
-Universities commonly juggle disconnected spreadsheets and portals for attendance, internal marks, fee receipts, leave approvals, placement drives, and compliance tracking. CampusHub replaces these fragmented workflows with a single, centralized system tailored to four distinct institutional roles:
+CampusHub centralizes fragmented university workflows into four role-based portals:
 
-- **Students** view attendance percentages, LCA/mid-term/end-term marks, exam hall tickets, fee payment receipts, class timetables, CBCS electives, digital library records, study materials, and placement eligibility.
-- **Faculty** manage assigned courses, record daily lecture/lab attendance, enter LCA 1/2/3 and exam marks, publish quizzes and study materials, schedule online live classes, and review student leave requests.
-- **Administrators** run day-to-day campus operations: student enrollment, faculty onboarding and subject allocation, department/HOD management, campus-wide attendance shortage monitoring, master timetables, examination schedules, centralized leave approvals, grievance triage, placement drives, and system settings.
-- **Super Head (Executive Leadership)** oversees institution-wide KPIs without daily operational clutter: department performance benchmarks, executive proposal approvals, strategic goals, institutional policies, NAAC/NBA accreditation readiness, board meeting minutes, live fee/payroll/budget oversight, and security risk monitoring.
+- **Students:** Track attendance, marks, hall tickets, fee receipts, timetables, CBCS electives, library records, and placements.
+- **Faculty:** Manage assigned courses, mark daily attendance, grade LCA/exams, publish quizzes/materials, and review leaves.
+- **Administrators:** Handle enrollments, faculty allocation, departments, attendance shortages, timetables, exams, grievances, and drives.
+- **Super Head:** Monitor institution KPIs, executive approvals, strategy, policies, NAAC/NBA readiness, finance, and security.
 
 ---
 
-## Architecture (For Technical Reviewers)
+## Architecture
 
-CampusHub follows a **Modular Layered Architecture** separating HTTP routing, access-control middleware, domain models, business services, database configuration, and presentation templates:
+CampusHub follows a **Modular Layered Architecture**:
 
-1. **Application Entrypoint (`app.py`)**: Initializes the Flask application, registers global context processors, error handlers, and modular route groups.
-2. **Configuration (`configs/`)**: Centralizes environment-driven database connection settings (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`).
-3. **Middlewares (`middlewares/`)**: Enforces session authentication and strict role authorization (`login_required`), injects template globals, hooks audit logging (`log_audit`), and handles `404`/`500` responses.
-4. **Routes (`routes/`)**: Domain-separated route modules (`auth_routes`, `student_routes`, `faculty_routes`, `admin_routes`, `super_head_routes`, `campus_routes`).
-5. **Models & Services (`models/`, `services/`)**: Object-oriented entity definitions and reusable database query/audit services shared across web and console (`main.py`) entrypoints.
-6. **Utilities (`utils/`)**: Idempotent MySQL schema bootstrapper and seeder (`init_schema.py`, `expand_database.py`), bcrypt password hashing (`password.py`), input validation (`validators.py`), analytics (`analytics.py`), and CSV export (`export_helper.py`).
+1. **Entrypoint (`app.py`):** Initializes Flask, global template context processors, error handlers, and route blueprints.
+2. **Configuration (`configs/`):** Loads environment-based MySQL connection settings (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`).
+3. **Middlewares (`middlewares/`):** Enforces session RBAC (`login_required`), audit logging (`log_audit`), and `404`/`500` error handling.
+4. **Routes (`routes/`):** Separates endpoints by portal (`auth`, `student`, `faculty`, `admin`, `super_head`, `campus`).
+5. **Models & Services (`models/`, `services/`):** Encapsulates domain entities and reusable business/audit queries for web and CLI (`main.py`).
+6. **Utilities (`utils/`):** Provides schema seeding (`init_schema.py`), `bcrypt` hashing, validators, analytics, and CSV export.
 
 ### Directory Structure
 
@@ -122,31 +122,25 @@ classDiagram
 
 ## Technology Stack
 
-- **Backend**: Python 3.12+, Flask 3.0.3, Gunicorn 23.0.0
-- **Database**: MySQL 8.0 (InnoDB, parameterized SQL via `mysql-connector-python`)
-- **Security**: Salted `bcrypt` password hashing, role-locked session authentication, immutable audit & security event logging
-- **Frontend**: Server-rendered Jinja2 templates, Chart.js analytics, responsive Dark/Light theme CSS, and CSV export utilities
-- **Containerization & Deployment**: Docker (`Dockerfile`), Docker Compose (`docker-compose.yml`), and PaaS `Procfile`
+- **Backend:** Python 3.12+, Flask 3.0.3, Gunicorn 23.0.0
+- **Database:** MySQL 8.0 with InnoDB and parameterized queries (`mysql-connector-python`)
+- **Security:** Salted `bcrypt` hashing, role-locked sessions, and audit/security event logging
+- **Frontend:** Jinja2 templates, Chart.js analytics, Dark/Light themes, and CSV export
+- **Deployment:** Docker (`Dockerfile`), Docker Compose (`docker-compose.yml`), and PaaS `Procfile`
 
 ---
 
-## Deployment (Docker & Cloud-Ready)
+## Deployment
 
-CampusHub is containerized and ready for single-command local or cloud deployment:
-
-- **Docker Compose (`campushub-web` + `campushub-mysql`)**:
-  ```powershell
-  docker compose up -d --build
-  ```
-  `utils/docker_boot.py` waits for MySQL health, initializes the database schema and seed records automatically on first startup, and launches Gunicorn on port `5000`.
-- **Cloud / PaaS Ready (`Procfile`)**: Supports `gunicorn app:app` and `DATABASE_URL` / `MYSQL_URL` environment configuration in `configs/database.py` for Render, Railway, Fly.io, or VPS deployments.
+- **Docker Compose (`campushub-web` + `campushub-mysql`):** Run `docker compose up -d --build` (auto-initializes MySQL via `utils/docker_boot.py` on port `5000`).
+- **Cloud / PaaS (`Procfile`):** Runs `gunicorn app:app` with `DATABASE_URL` or `MYSQL_URL` support in `configs/database.py` (Render, Railway, Fly.io).
 
 ---
 
 ## Documentation & Setup
 
-- **[Installation & Setup Guide](./SETUP.md)** — Prerequisites, `.env` configuration, MySQL schema initialization, and running the server locally.
-- **[Route & Endpoint Reference](./API_GUIDE.md)** — Complete breakdown of authentication, Student, Faculty, Admin, and Super Head routes.
+- **[Installation & Setup Guide](./SETUP.md):** Local prerequisites, `.env` setup, MySQL initialization, and running the server.
+- **[Route & Endpoint Reference](./API_GUIDE.md):** Complete route breakdown for Auth, Student, Faculty, Admin, and Super Head portals.
 
 ### Demo Accounts (Seeded Password: `test123`)
 

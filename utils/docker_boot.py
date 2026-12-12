@@ -6,15 +6,27 @@ from configs.database import get_db_config
 
 
 def wait_for_mysql_and_init():
-    cfg = get_db_config()
-    db_name = cfg.pop("database")
+    full_cfg = get_db_config()
+    db_name = full_cfg["database"]
+    server_cfg = {k: v for k, v in full_cfg.items() if k != "database"}
 
     for attempt in range(1, 31):
         try:
-            conn = mysql.connector.connect(**cfg)
+            try:
+                conn = mysql.connector.connect(**full_cfg)
+            except mysql.connector.Error as err:
+                if err.errno != 1049:  # Unknown database
+                    raise
+                conn = mysql.connector.connect(**server_cfg)
+                cur = conn.cursor()
+                cur.execute(
+                    f"CREATE DATABASE IF NOT EXISTS `{db_name}` "
+                    "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+                )
+                cur.execute(f"USE `{db_name}`")
+                cur.close()
+
             cur = conn.cursor()
-            cur.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
-            cur.execute(f"USE `{db_name}`")
             cur.execute("SHOW TABLES LIKE 'users'")
             has_users_table = cur.fetchone() is not None
             user_count = 0
